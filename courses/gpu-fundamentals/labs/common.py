@@ -89,23 +89,40 @@ def seed_everything(torch: Any, seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def require_course_gpu(torch: Any) -> dict[str, Any]:
+def require_course_gpu(
+    torch: Any, *, autodl_4090: bool = False
+) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable; allocate a full course GPU.")
     props = torch.cuda.get_device_properties(torch.cuda.current_device())
-    try:
-        family = gpu_family(props.name)
-        if (props.major, props.minor) != (9, 0):
-            raise ValueError("Expected compute capability 9.0")
-    except ValueError as exc:
-        raise SystemExit(str(exc)) from exc
-    return {
+    if autodl_4090:
+        if (
+            props.name != "NVIDIA GeForce RTX 4090"
+            or (props.major, props.minor) != (8, 9)
+        ):
+            raise SystemExit(
+                "--autodl-4090 requires an NVIDIA GeForce RTX 4090 "
+                f"with compute capability 8.9; detected {props.name!r} "
+                f"with compute capability {props.major}.{props.minor}"
+            )
+        family = "NVIDIA RTX 4090"
+    else:
+        try:
+            family = gpu_family(props.name)
+            if (props.major, props.minor) != (9, 0):
+                raise ValueError("Expected compute capability 9.0")
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+    environment = {
         "gpu_family": family,
-        "compute_capability": "9.0",
+        "compute_capability": f"{props.major}.{props.minor}",
         "memory_gib": round(props.total_memory / 2**30, 1),
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     }
+    if autodl_4090:
+        environment["gpu_name"] = props.name
+    return environment
 
 
 def cuda_times_ms(
