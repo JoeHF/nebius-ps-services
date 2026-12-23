@@ -90,7 +90,7 @@ def seed_everything(torch: Any, seed: int) -> None:
 
 
 def _rtx4090_env_opt_in() -> bool:
-    """Course-wide opt-in for labs that do not expose --autodl-4090."""
+    """Course-wide opt-in for an exact RTX 4090 (SM 8.9)."""
     return os.environ.get("COURSE_ALLOW_RTX4090", "").strip().lower() in {
         "1",
         "true",
@@ -99,20 +99,18 @@ def _rtx4090_env_opt_in() -> bool:
     }
 
 
-def require_course_gpu(
-    torch: Any, *, autodl_4090: bool = False
-) -> dict[str, Any]:
+def require_course_gpu(torch: Any) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable; allocate a full course GPU.")
     props = torch.cuda.get_device_properties(torch.cuda.current_device())
-    autodl_4090 = autodl_4090 or _rtx4090_env_opt_in()
-    if autodl_4090:
+    allow_rtx4090 = _rtx4090_env_opt_in()
+    if allow_rtx4090:
         if (
             props.name != "NVIDIA GeForce RTX 4090"
             or (props.major, props.minor) != (8, 9)
         ):
             raise SystemExit(
-                "--autodl-4090 requires an NVIDIA GeForce RTX 4090 "
+                "COURSE_ALLOW_RTX4090=1 requires an NVIDIA GeForce RTX 4090 "
                 f"with compute capability 8.9; detected {props.name!r} "
                 f"with compute capability {props.major}.{props.minor}"
             )
@@ -126,8 +124,8 @@ def require_course_gpu(
             message = str(exc)
             if "RTX 4090" in props.name:
                 message += (
-                    ". RTX 4090 requires an explicit opt-in: use --autodl-4090 "
-                    "where available, or set COURSE_ALLOW_RTX4090=1."
+                    ". RTX 4090 requires an explicit opt-in: set "
+                    "COURSE_ALLOW_RTX4090=1."
                 )
             raise SystemExit(message) from exc
     environment = {
@@ -137,7 +135,7 @@ def require_course_gpu(
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     }
-    if autodl_4090:
+    if allow_rtx4090:
         environment["gpu_name"] = props.name
     return environment
 

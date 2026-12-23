@@ -205,10 +205,3 @@ def test_gpu_fundamentals_rtx4090_requires_opt_in(monkeypatch):
     with pytest.raises(SystemExit) as error:
         common.require_course_gpu(_rtx4090_torch())
     assert "COURSE_ALLOW_RTX4090=1" in str(error.value)
-
-
-def test_gpu_fundamentals_rtx4090_cli_opt_in(monkeypatch):
-    common = _gpu_fundamentals_common(monkeypatch)
-    monkeypatch.delenv("COURSE_ALLOW_RTX4090", raising=False)
-    environment = common.require_course_gpu(_rtx4090_torch(), autodl_4090=True)
-    assert environment["gpu_family"] == "NVIDIA RTX 4090"
