@@ -13,7 +13,6 @@ mpl.use("Agg")
 from matplotlib import font_manager, pyplot as plt
 
 
-HERE = Path(__file__).resolve().parent
 CJK_FONT_CANDIDATES = (
     "Noto Sans CJK SC",
     "Noto Sans CJK JP",
@@ -58,7 +57,7 @@ def first_resident_gpu_lead(cpu: list[float], gpu: list[float]) -> int | None:
 
 def load_runs() -> dict[int, list[list[float]]]:
     runs: dict[int, list[list[float]]] = defaultdict(list)
-    raw_dir = HERE / "raw"
+    raw_dir = Path("raw")
     for path in sorted(raw_dir.glob("*.json")):
         data = json.loads(path.read_text())
         if not isinstance(data, dict) or "sizes" not in data.get("measurements", {}):
@@ -77,7 +76,7 @@ def load_runs() -> dict[int, list[list[float]]]:
                 ]
             )
 
-    boundary = HERE / "boundary/measurements.txt"
+    boundary = Path("boundary/measurements.txt")
     if boundary.exists():
         for sample in json.loads(boundary.read_text()):
             for row in sample:
@@ -181,7 +180,7 @@ def main() -> None:
         for index in range(3)
     ]
 
-    with (HERE / "timing.csv").open("w", newline="") as handle:
+    with Path("timing.csv").open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(
             [
@@ -295,7 +294,7 @@ def main() -> None:
         fontproperties=font,
         color="#526579",
     )
-    fig.savefig(HERE / "crossover.png", dpi=175)
+    fig.savefig("crossover.png", dpi=175)
 
 
 if __name__ == "__main__":
