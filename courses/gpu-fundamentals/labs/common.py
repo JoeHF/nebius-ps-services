@@ -89,12 +89,23 @@ def seed_everything(torch: Any, seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def _rtx4090_env_opt_in() -> bool:
+    """Course-wide opt-in for labs that do not expose --autodl-4090."""
+    return os.environ.get("COURSE_ALLOW_RTX4090", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def require_course_gpu(
     torch: Any, *, autodl_4090: bool = False
 ) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable; allocate a full course GPU.")
     props = torch.cuda.get_device_properties(torch.cuda.current_device())
+    autodl_4090 = autodl_4090 or _rtx4090_env_opt_in()
     if autodl_4090:
         if (
             props.name != "NVIDIA GeForce RTX 4090"
@@ -112,7 +123,13 @@ def require_course_gpu(
             if (props.major, props.minor) != (9, 0):
                 raise ValueError("Expected compute capability 9.0")
         except ValueError as exc:
-            raise SystemExit(str(exc)) from exc
+            message = str(exc)
+            if "RTX 4090" in props.name:
+                message += (
+                    ". RTX 4090 requires an explicit opt-in: use --autodl-4090 "
+                    "where available, or set COURSE_ALLOW_RTX4090=1."
+                )
+            raise SystemExit(message) from exc
     environment = {
         "gpu_family": family,
         "compute_capability": f"{props.major}.{props.minor}",

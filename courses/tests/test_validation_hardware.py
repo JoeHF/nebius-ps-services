@@ -159,3 +159,56 @@ def test_health_result_accepts_observed_h200(monkeypatch):
         monkeypatch.setattr(lab, "write_result", write)
         lab.main()
         assert result["correctness"] == {"single_full_gpu": True, "read_only": True}
+
+
+def _gpu_fundamentals_common(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    spec = importlib.util.spec_from_file_location(
+        "gpu_fundamentals_common",
+        ROOT / "gpu-fundamentals/labs/common.py",
+    )
+    common = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(common)
+    return common
+
+
+def _rtx4090_torch():
+    props = SimpleNamespace(
+        name="NVIDIA GeForce RTX 4090",
+        major=8,
+        minor=9,
+        total_memory=48 * 2**30,
+    )
+    return SimpleNamespace(
+        cuda=SimpleNamespace(
+            is_available=lambda: True,
+            current_device=lambda: 0,
+            get_device_properties=lambda _: props,
+        ),
+        __version__="fixture",
+        version=SimpleNamespace(cuda="fixture"),
+    )
+
+
+@pytest.mark.parametrize("value", ["1", "true", "yes", "on", " TRUE "])
+def test_gpu_fundamentals_rtx4090_env_opt_in(monkeypatch, value):
+    common = _gpu_fundamentals_common(monkeypatch)
+    monkeypatch.setenv("COURSE_ALLOW_RTX4090", value)
+    environment = common.require_course_gpu(_rtx4090_torch())
+    assert environment["gpu_family"] == "NVIDIA RTX 4090"
+    assert environment["gpu_name"] == "NVIDIA GeForce RTX 4090"
+
+
+def test_gpu_fundamentals_rtx4090_requires_opt_in(monkeypatch):
+    common = _gpu_fundamentals_common(monkeypatch)
+    monkeypatch.delenv("COURSE_ALLOW_RTX4090", raising=False)
+    with pytest.raises(SystemExit) as error:
+        common.require_course_gpu(_rtx4090_torch())
+    assert "COURSE_ALLOW_RTX4090=1" in str(error.value)
+
+
+def test_gpu_fundamentals_rtx4090_cli_opt_in(monkeypatch):
+    common = _gpu_fundamentals_common(monkeypatch)
+    monkeypatch.delenv("COURSE_ALLOW_RTX4090", raising=False)
+    environment = common.require_course_gpu(_rtx4090_torch(), autodl_4090=True)
+    assert environment["gpu_family"] == "NVIDIA RTX 4090"
