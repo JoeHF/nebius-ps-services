@@ -64,9 +64,10 @@ CPU 测量保留原 Lab 01 的 `time.perf_counter` 路径；GPU 常驻测量保�
 export PYTHONPATH=courses/gpu-fundamentals/labs
 unset OMP_NUM_THREADS
 export COURSE_CAPTURE=0
+export COURSE_ALLOW_RTX4090=1
 
 COURSE_RUN_ID=<run-id> python -B <lab-copy.py> \
-  --autodl-4090 --warmup 10 --iterations 30 \
+  --warmup 10 --iterations 30 \
   --workload small --seed 17 --output-dir <results-dir>
 ```
 
@@ -88,7 +89,7 @@ COURSE_RUN_ID=<run-id> python -B <lab-copy.py> \
 边界探针的原始执行脚本是 `boundary/probe.txt`。在包含 `labs/` 和 `venv-labs/` 的实验根目录下，将脚本放到该目录后重跑：
 
 ```bash
-PYTHONPATH=$PWD/labs COURSE_CAPTURE=0 venv-labs/bin/python -B - < probe.txt
+PYTHONPATH=$PWD/labs COURSE_CAPTURE=0 COURSE_ALLOW_RTX4090=1 venv-labs/bin/python -B - < probe.txt
 ```
 
 该脚本把 `PROBE ...` 行打印到 stdout；`boundary/measurements.txt` 是保存下来的紧凑 measurement 数组。具体尺寸列表和完整轮次命令逻辑见 [`reproduce.py`](reproduce.py)。所有完整 raw JSON 的 `correctness.allclose` 均为 `true`。

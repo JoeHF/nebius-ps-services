@@ -1,5 +1,7 @@
 from pathlib import Path
 import tempfile,sys,json
+import os
+os.environ["COURSE_ALLOW_RTX4090"]="1"
 p=next(Path('labs').glob('01_cpu*.py'))
 s=p.read_text()
 start=s.index('    sizes = ')
@@ -8,7 +10,7 @@ with tempfile.TemporaryDirectory() as d:
  for i in range(3):
   sizes=[32000,32767,32768,32769,33000,34000,36000,40000]
   if i==1:sizes.reverse()
-  sys.argv=[str(p),'--autodl-4090','--iterations','30','--warmup','10','--output-dir',d]
+  sys.argv=[str(p),'--iterations','30','--warmup','10','--output-dir',d]
   exec(compile(s[:start]+f'    sizes = {sizes}\n'+s[end:],str(p),'exec'),{'__name__':'__main__'})
  for f in Path(d).glob('*.json'):
   r=json.loads(f.read_text()); print('PROBE',json.dumps(r['measurements']['sizes']))
@@ -22,7 +24,7 @@ with tempfile.TemporaryDirectory() as d:
  for i in range(3):
   sizes=[5000000,6000000,7000000,8000000,9000000,10000000,11000000,12000000,13000000,14000000,15000000]
   if i==1:sizes.reverse()
-  sys.argv=[str(p),'--autodl-4090','--iterations','30','--warmup','10','--output-dir',d]
+  sys.argv=[str(p),'--iterations','30','--warmup','10','--output-dir',d]
   exec(compile(s[:start]+f'    sizes = {sizes}\n'+s[end:],str(p),'exec'),{'__name__':'__main__'})
  for f in sorted(Path(d).glob('*.json')):
   r=json.loads(f.read_text()); print('PROBE',json.dumps(r['measurements']['sizes']))

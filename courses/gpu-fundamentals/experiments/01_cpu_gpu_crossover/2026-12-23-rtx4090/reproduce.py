@@ -100,6 +100,7 @@ def run_lab(source: str, sizes: list[int], out_dir: Path, run_id: str) -> Path:
         labs = str(LAB.parent)
         env["PYTHONPATH"] = labs + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         env["COURSE_CAPTURE"] = "0"
+        env["COURSE_ALLOW_RTX4090"] = "1"
         env["COURSE_RUN_ID"] = run_id
         # The measured run had OMP_NUM_THREADS unset; keep that condition.
         env.pop("OMP_NUM_THREADS", None)
@@ -108,7 +109,6 @@ def run_lab(source: str, sizes: list[int], out_dir: Path, run_id: str) -> Path:
             sys.executable,
             "-B",
             str(script),
-            "--autodl-4090",
             "--warmup",
             "10",
             "--iterations",
