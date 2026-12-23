@@ -66,7 +66,10 @@ BOUNDARY_SETS = [
             5000000, 6000000, 7000000, 8000000, 9000000, 10000000,
             11000000, 12000000, 13000000, 14000000, 15000000,
         ],
-        "rounds": ["forward", "forward", "reverse"],
+        # probe.txt executes forward/reverse/forward. The archived
+        # boundary/measurements.txt may show a different array order because it
+        # was collected from temporary JSON files rather than in execution order.
+        "rounds": ["forward", "reverse", "forward"],
         "run_ids": ["c0ffee000041", "c0ffee000042", "c0ffee000043"],
     },
 ]
@@ -135,6 +138,7 @@ def main() -> int:
         help="new output directory (default: ./reproduced)",
     )
     args = parser.parse_args()
+    args.out_dir = args.out_dir.expanduser().resolve()
 
     if not LAB.is_file():
         raise SystemExit(f"Lab 01 source not found: {LAB}")

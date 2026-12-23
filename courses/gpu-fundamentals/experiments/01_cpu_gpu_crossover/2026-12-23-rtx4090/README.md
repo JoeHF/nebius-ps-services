@@ -33,7 +33,7 @@ CPU 与“GPU + 往返传输”的快慢关系在实测点上出现两次变化�
 
 - 32768 的 6 轮 CPU 范围为 10.2–10.4 µs；32769 的 3 轮 CPU 范围为 50.6–52.1 µs，阶跃稳定。
 - CPU 在大尺寸存在明显的计时区间变化：例如 10M 的 CPU 范围为 2,982–87,229 µs，11M 为 3,267–89,051 µs；因而 10M→11M 的传输交叉对单轮波动较敏感，但按轮次中位数的结论如上。
-- CPU 与常驻 GPU 还出现次要快慢变化：**6M→7M**、**8M→9M**，同样来自 CPU 计时阶跃；它们不同于 32K 附近的首次交叉。
+- CPU 与常驻 GPU 还出现次要快慢变化：**6M→7M** 之间 GPU 常驻耗时上升而 CPU 基本不变；**8M→9M** 之间 CPU 耗时跳升。两者不同于 32K 附近的首次交叉；这里只记录观测差异，不推断未验证的因果。
 - 所有图中的节点均为实测点；图中淡色区间只标出相邻实测点之间的快慢反转区间。
 
 ## 环境和采样条件
@@ -81,7 +81,9 @@ COURSE_RUN_ID=<run-id> python -B <lab-copy.py> \
 补充边界探针（`boundary/measurements.txt`，6 轮，只保留 measurement 数组）：
 
 - 32K–40K 边界：`32000, 32767, 32768, 32769, 33000, 34000, 36000, 40000`，3 轮，forward/reverse/forward。
-- 5M–15M 传输边界：`5000000` 到 `15000000`（步长 1M），3 轮，forward/forward/reverse。
+- 5M–15M 传输边界：`5000000` 到 `15000000`（步长 1M），3 轮，forward/reverse/forward。
+
+`boundary/measurements.txt` 中第二组数组的呈现顺序是 forward/forward/reverse；它来自临时 JSON 文件的收集顺序，不代表执行顺序。`probe.txt` 的实际执行顺序为 forward/reverse/forward，`reproduce.py` 按实际执行顺序重建。统计按每个尺寸的样本集合聚合，不依赖数组顺序。
 
 边界探针的原始执行脚本是 `boundary/probe.txt`。在包含 `labs/` 和 `venv-labs/` 的实验根目录下，将脚本放到该目录后重跑：
 
