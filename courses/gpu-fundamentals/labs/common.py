@@ -99,6 +99,13 @@ def _rtx4090_env_opt_in() -> bool:
     }
 
 
+def observed_gpu_family(name: str) -> str:
+    """Resolve a secondary GPU identity with the same opt-in as admission."""
+    if _rtx4090_env_opt_in() and name == "NVIDIA GeForce RTX 4090":
+        return "NVIDIA RTX 4090"
+    return gpu_family(name)
+
+
 def require_course_gpu(torch: Any) -> dict[str, Any]:
     if not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable; allocate a full course GPU.")

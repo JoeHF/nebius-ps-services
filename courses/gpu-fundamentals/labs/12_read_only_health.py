@@ -11,11 +11,11 @@ import subprocess
 from common import (
     add_common_args,
     load_torch,
+    observed_gpu_family,
     require_course_gpu,
     validate_common_args,
     write_result,
 )
-from course_evidence import gpu_family
 
 FIELDS = (
     "name",
@@ -89,7 +89,7 @@ def main() -> None:
             "configuration_changed": False,
         },
         correctness={
-            "single_full_gpu": gpu_family(snapshot["name"])
+            "single_full_gpu": observed_gpu_family(snapshot["name"])
             == environment["gpu_family"],
             "read_only": True,
         },

@@ -205,3 +205,38 @@ def test_gpu_fundamentals_rtx4090_requires_opt_in(monkeypatch):
     with pytest.raises(SystemExit) as error:
         common.require_course_gpu(_rtx4090_torch())
     assert "COURSE_ALLOW_RTX4090=1" in str(error.value)
+
+
+def test_gpu_fundamentals_rtx4090_snapshot_identity_requires_opt_in(monkeypatch):
+    common = _gpu_fundamentals_common(monkeypatch)
+    monkeypatch.delenv("COURSE_ALLOW_RTX4090", raising=False)
+    with pytest.raises(ValueError):
+        common.observed_gpu_family("NVIDIA GeForce RTX 4090")
+    monkeypatch.setenv("COURSE_ALLOW_RTX4090", "1")
+    assert common.observed_gpu_family("NVIDIA GeForce RTX 4090") == "NVIDIA RTX 4090"
+
+
+def test_health_result_accepts_opted_in_rtx4090(monkeypatch):
+    from test_course_review_fixes import load_lab
+
+    monkeypatch.setenv("COURSE_ALLOW_RTX4090", "1")
+    with load_lab("gpu-fundamentals/labs/12_read_only_health.py") as lab:
+        monkeypatch.setattr("sys.argv", ["12_read_only_health.py"])
+        monkeypatch.setattr(lab, "load_torch", lambda: object())
+        monkeypatch.setattr(
+            lab, "require_course_gpu", lambda _: {"gpu_family": "NVIDIA RTX 4090"}
+        )
+        monkeypatch.setattr(
+            lab,
+            "query_nvidia_smi",
+            lambda: {"name": "NVIDIA GeForce RTX 4090", "mig.mode.current": "Disabled"},
+        )
+        result = {}
+
+        def write(_args, **kwargs):
+            result.update(kwargs)
+            return "fixture-result"
+
+        monkeypatch.setattr(lab, "write_result", write)
+        lab.main()
+        assert result["correctness"] == {"single_full_gpu": True, "read_only": True}
