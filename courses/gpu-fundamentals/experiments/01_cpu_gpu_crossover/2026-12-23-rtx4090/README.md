@@ -5,6 +5,8 @@
 
 本目录记录 Lab 01 在 AutoDL RTX 4090 实例上的实测采样、交叉区间和复现脚本。所有结论都来自本目录保留的实测数据；未对未采样区间作外推。
 
+![三种计时方式在 52 个向量规模下的耗时对比](crossover.png)
+
 ## 结论
 
 ### 常驻显存口径
@@ -116,3 +118,12 @@ uv run --no-project --python 3.12 --with matplotlib python plot.py
 ```
 
 `plot.py` 使用双对数坐标比较 CPU、GPU 常驻显存和 GPU 含往返传输三条曲线；`timing.csv` 和 `crossover.png` 是本目录中的实际版本。
+
+
+### 绘制新一轮结果
+
+绘图脚本从当前工作目录读取数据，使用 macOS 的 Hiragino Sans GB 字体。在 GPU 主机上完成复测后，把整个 `reproduced/` 目录传回 Mac，放到本文件旁边。在本文件所在目录执行以下命令，新的图表和 CSV 会保存在 `reproduced/` 内。
+
+```bash
+(cd reproduced && uv run --no-project --python 3.12 --with matplotlib python ../plot.py)
+```
