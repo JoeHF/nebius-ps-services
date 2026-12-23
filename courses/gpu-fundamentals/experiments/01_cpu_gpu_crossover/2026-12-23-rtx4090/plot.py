@@ -7,13 +7,12 @@ from matplotlib import pyplot as plt, font_manager
 font=font_manager.FontProperties(fname='/System/Library/Fonts/Hiragino Sans GB.ttc')
 runs=defaultdict(list)
 for path in sorted(Path('raw').glob('*.json')):
-    if path.name == "boundary-probes.json": continue
     d=json.loads(path.read_text())
     if not isinstance(d,dict) or 'sizes' not in d.get('measurements',{}): continue
     assert d['correctness']['allclose']
     for row in d['measurements']['sizes']:
         runs[row['elements']].append([1000*v for v in (row['cpu_median_ms'],row['gpu_resident']['median_ms'],row['gpu_with_transfers_median_ms'])])
-boundary=Path("raw/boundary-probes.json")
+boundary=Path("boundary/measurements.txt")
 if boundary.exists():
     for sample in json.loads(boundary.read_text()):
         for row in sample:

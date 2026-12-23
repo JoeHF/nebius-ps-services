@@ -54,7 +54,7 @@ RUN_SETS = [
 ]
 
 # These compact probe rounds are merged into the summary medians. They are
-# stored as raw/boundary-probes.json rather than full run JSON.
+# stored as boundary/measurements.txt rather than full run JSON.
 BOUNDARY_SETS = [
     {
         "sizes": [32000, 32767, 32768, 32769, 33000, 34000, 36000, 40000],
@@ -160,8 +160,12 @@ def main() -> int:
                 data = json.loads(result.read_text())
                 boundary_rounds.append(data["measurements"]["sizes"])
 
-    boundary_file = raw_out / "boundary-probes.json"
-    boundary_file.write_text(json.dumps(boundary_rounds, indent=2) + "\n")
+    boundary_dir = args.out_dir / "boundary"
+    boundary_dir.mkdir(parents=True, exist_ok=True)
+    boundary_file = boundary_dir / "measurements.txt"
+    boundary_file.write_text(
+        json.dumps(boundary_rounds, separators=(",", ":")) + "\n"
+    )
     print(f"wrote {len(boundary_rounds)} boundary probe rounds to {boundary_file}")
     print(f"raw output: {raw_out}")
     return 0

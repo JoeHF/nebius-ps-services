@@ -16,7 +16,7 @@ CPU 与 GPU 常驻显存（CUDA Event 计时）的首次交叉发生在 **32,768
 | 32,768 | 6 | 10.35 | 19.65 | CPU 更快 |
 | 32,769 | 3 | 51.80 | 19.50 | GPU 更快 |
 
-CPU 在该边界发生明显计时阶跃；32,769 之后 CPU 时间提高，而 GPU 常驻计时仍在约 19–25 µs。该交叉在边界探针中重复出现，不是用插值补出来的。
+CPU 在该边界发生明显计时阶跃；32,769 之后 CPU 时间提高，而 GPU 常驻计时仍在约 19–25 µs。该交叉在同机的 3 轮 × 8 规模边界探针中重复出现，不是用插值补出来的。
 
 ### 含 H2D/D2H 往返传输口径
 
@@ -41,6 +41,7 @@ CPU 与“GPU + 往返传输”的快慢关系在实测点上出现两次变化�
 | GPU | NVIDIA GeForce RTX 4090，49,140 MiB，compute capability 8.9 |
 | CPU | Intel(R) Xeon(R) Platinum 8470Q，2 sockets，52 cores/socket，2 threads/core，208 logical CPUs |
 | Torch CPU 线程数 | 104（interop threads 104） |
+| 容器 CPU 配额 | `/sys/fs/cgroup/cpu.max` = `2000000 100000` → 按 100000 µs 周期折算为 20 CPU |
 | `OMP_NUM_THREADS` | 未设置（unset） |
 | Python | 3.12.3 |
 | torch | 2.14.0+cu132 |
@@ -50,6 +51,8 @@ CPU 与“GPU + 往返传输”的快慢关系在实测点上出现两次变化�
 | 原始两点摘录 | `original-fragment.json` 单独保留，不并入扩展轮次统计和图 |
 
 CPU 测量保留原 Lab 01 的 `time.perf_counter` 路径；GPU 常驻测量保留原 CUDA Event 路径；含传输测量保留原 H2D/D2H 往返计时；正确性保留原 `allclose` 检查。
+
+注意：这里的 104 是 torch 报告的线程数，不是 104 核配额；容器 CPU 配额为 20 核。解释大尺寸 CPU 计时阶跃和轮间波动时必须结合这个配额，不能把 104 线程理解为 104 个可用核。
 
 ## 运行命令
 
@@ -73,21 +76,28 @@ COURSE_RUN_ID=<run-id> python -B <lab-copy.py> \
 | local-dense（32K 附近 + 18M–30M） | 18 | forward, reverse, forward | `c0ffee000011`–`c0ffee000013` |
 | transfer（5M–14M） | 6 | forward, reverse, forward | `c0ffee000021`–`c0ffee000023` |
 
-补充边界探针（`raw/boundary-probes.json`，6 轮，只保留 measurement 数组）：
+补充边界探针（`boundary/measurements.txt`，6 轮，只保留 measurement 数组）：
 
 - 32K–40K 边界：`32000, 32767, 32768, 32769, 33000, 34000, 36000, 40000`，3 轮，forward/reverse/forward。
 - 5M–15M 传输边界：`5000000` 到 `15000000`（步长 1M），3 轮，forward/forward/reverse。
 
-具体尺寸列表和全部命令逻辑见 [`reproduce.py`](reproduce.py)。所有完整 raw JSON 的 `correctness.allclose` 均为 `true`。
+边界探针的原始执行脚本是 `boundary/probe.txt`。在包含 `labs/` 和 `venv-labs/` 的实验根目录下，将脚本放到该目录后重跑：
+
+```bash
+PYTHONPATH=$PWD/labs COURSE_CAPTURE=0 venv-labs/bin/python -B - < probe.txt
+```
+
+该脚本把 `PROBE ...` 行打印到 stdout；`boundary/measurements.txt` 是保存下来的紧凑 measurement 数组。具体尺寸列表和完整轮次命令逻辑见 [`reproduce.py`](reproduce.py)。所有完整 raw JSON 的 `correctness.allclose` 均为 `true`。
 
 ## 文件
 
 - [`timing.csv`](timing.csv)：按尺寸汇总的实测中位数。列包括 `elements`、参与轮数 `rounds`、`cpu_us`、`resident_us`、`transfer_us`，以及两种 GPU 口径相对 CPU 的胜出轮数。
-- [`crossover.png`](crossover.png)：根据 `raw/` 中全部扩展轮次和边界探针生成的双对数折线图。
-- [`plot.py`](plot.py)：绘图和汇总脚本，只读取 `raw/`；排除根目录的 `original-fragment.json` 及无关 JSON。
+- [`crossover.png`](crossover.png)：根据 `raw/` 中全部扩展轮次和 `boundary/measurements.txt` 生成的双对数折线图。
+- [`plot.py`](plot.py)：绘图和汇总脚本，只读取 `raw/` 的完整轮次和 `boundary/measurements.txt`；排除根目录的 `original-fragment.json` 及无关 JSON。
 - [`reproduce.py`](reproduce.py)：自动重建上述 9 个完整轮次和边界探针，输出到独立目录。
 - `raw/01_cpu_gpu_crossover-run-*.json`：9 个完整轮次的脱敏 JSON。
-- `raw/boundary-probes.json`：边界探针的紧凑 measurement 数组，不是完整 run JSON。
+- `boundary/measurements.txt`：边界探针的紧凑 measurement 数组。
+- `boundary/probe.txt`：边界探针的执行脚本。
 - [`original-fragment.json`](original-fragment.json)：原始两点摘录，单独保留。
 - `raw/` 中的完整 run JSON 已检查，不含主机名、实例 ID、文件系统路径或凭证字段。
 
@@ -99,7 +109,7 @@ COURSE_RUN_ID=<run-id> python -B <lab-copy.py> \
 python reproduce.py --out-dir reproduced
 ```
 
-该脚本会生成 `reproduced/raw/` 下的 9 个完整轮次和 `reproduced/raw/boundary-probes.json`。随后重新生成图表：
+该脚本会生成 `reproduced/raw/` 下的 9 个完整轮次和 `reproduced/boundary/measurements.txt`，不会覆盖本目录已提交的数据。当前提交中的图表由已提交的 `raw/` 和 `boundary/measurements.txt` 生成；重新生成可执行：
 
 ```bash
 uv run --no-project --python 3.12 --with matplotlib python plot.py
