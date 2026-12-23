@@ -1,0 +1,218 @@
+{
+  "correctness": {
+    "allclose": true
+  },
+  "environment": {
+    "compute_capability": "8.9",
+    "cuda_version": "13.2",
+    "gpu_family": "NVIDIA RTX 4090",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_gib": 47.4,
+    "torch_version": "2.14.0+cu132"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798011830.3687148,
+    "instrumented": false,
+    "parameters": {
+      "autodl_4090": true,
+      "implementation_sha256": "f2575360bea92815eef100fc7fc21cc720fb64b361d8278e57cae4f260ded501",
+      "iterations": 30,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 10,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798011786.5481398
+  },
+  "lab_id": "01_cpu_gpu_crossover",
+  "measurements": {
+    "sizes": [
+      {
+        "cpu_median_ms": 94.2267,
+        "elements": 30000000,
+        "gpu_resident": {
+          "median_ms": 0.7843,
+          "min_ms": 0.7812,
+          "p90_ms": 0.7864
+        },
+        "gpu_with_transfers_median_ms": 101.2519
+      },
+      {
+        "cpu_median_ms": 93.4432,
+        "elements": 28000000,
+        "gpu_resident": {
+          "median_ms": 0.7322,
+          "min_ms": 0.727,
+          "p90_ms": 0.7342
+        },
+        "gpu_with_transfers_median_ms": 90.1705
+      },
+      {
+        "cpu_median_ms": 94.5053,
+        "elements": 26000000,
+        "gpu_resident": {
+          "median_ms": 0.681,
+          "min_ms": 0.6789,
+          "p90_ms": 0.682
+        },
+        "gpu_with_transfers_median_ms": 86.6586
+      },
+      {
+        "cpu_median_ms": 94.5065,
+        "elements": 24000000,
+        "gpu_resident": {
+          "median_ms": 0.6277,
+          "min_ms": 0.6257,
+          "p90_ms": 0.6297
+        },
+        "gpu_with_transfers_median_ms": 76.7158
+      },
+      {
+        "cpu_median_ms": 94.6402,
+        "elements": 22000000,
+        "gpu_resident": {
+          "median_ms": 0.5765,
+          "min_ms": 0.5741,
+          "p90_ms": 0.5775
+        },
+        "gpu_with_transfers_median_ms": 72.5964
+      },
+      {
+        "cpu_median_ms": 95.4116,
+        "elements": 20000000,
+        "gpu_resident": {
+          "median_ms": 0.5244,
+          "min_ms": 0.5233,
+          "p90_ms": 0.5263
+        },
+        "gpu_with_transfers_median_ms": 65.155
+      },
+      {
+        "cpu_median_ms": 86.2305,
+        "elements": 18000000,
+        "gpu_resident": {
+          "median_ms": 0.4721,
+          "min_ms": 0.4709,
+          "p90_ms": 0.4731
+        },
+        "gpu_with_transfers_median_ms": 58.4994
+      },
+      {
+        "cpu_median_ms": 0.0324,
+        "elements": 42000,
+        "gpu_resident": {
+          "median_ms": 0.0195,
+          "min_ms": 0.0184,
+          "p90_ms": 0.0204
+        },
+        "gpu_with_transfers_median_ms": 0.1098
+      },
+      {
+        "cpu_median_ms": 0.0322,
+        "elements": 40000,
+        "gpu_resident": {
+          "median_ms": 0.0196,
+          "min_ms": 0.0195,
+          "p90_ms": 0.0207
+        },
+        "gpu_with_transfers_median_ms": 0.1069
+      },
+      {
+        "cpu_median_ms": 0.0322,
+        "elements": 38000,
+        "gpu_resident": {
+          "median_ms": 0.0195,
+          "min_ms": 0.0187,
+          "p90_ms": 0.0203
+        },
+        "gpu_with_transfers_median_ms": 0.1032
+      },
+      {
+        "cpu_median_ms": 0.0318,
+        "elements": 36000,
+        "gpu_resident": {
+          "median_ms": 0.0195,
+          "min_ms": 0.0187,
+          "p90_ms": 0.0204
+        },
+        "gpu_with_transfers_median_ms": 0.102
+      },
+      {
+        "cpu_median_ms": 0.0368,
+        "elements": 35000,
+        "gpu_resident": {
+          "median_ms": 0.0202,
+          "min_ms": 0.0194,
+          "p90_ms": 0.0212
+        },
+        "gpu_with_transfers_median_ms": 0.0983
+      },
+      {
+        "cpu_median_ms": 0.036,
+        "elements": 34000,
+        "gpu_resident": {
+          "median_ms": 0.0195,
+          "min_ms": 0.0184,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.0973
+      },
+      {
+        "cpu_median_ms": 0.0315,
+        "elements": 33500,
+        "gpu_resident": {
+          "median_ms": 0.0195,
+          "min_ms": 0.0188,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.0964
+      },
+      {
+        "cpu_median_ms": 0.0311,
+        "elements": 33000,
+        "gpu_resident": {
+          "median_ms": 0.0196,
+          "min_ms": 0.0184,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.0948
+      },
+      {
+        "cpu_median_ms": 0.0104,
+        "elements": 32768,
+        "gpu_resident": {
+          "median_ms": 0.0203,
+          "min_ms": 0.0193,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.0976
+      },
+      {
+        "cpu_median_ms": 0.0099,
+        "elements": 32000,
+        "gpu_resident": {
+          "median_ms": 0.02,
+          "min_ms": 0.0186,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.094
+      },
+      {
+        "cpu_median_ms": 0.0097,
+        "elements": 31000,
+        "gpu_resident": {
+          "median_ms": 0.0196,
+          "min_ms": 0.0188,
+          "p90_ms": 0.0205
+        },
+        "gpu_with_transfers_median_ms": 0.092
+      }
+    ]
+  },
+  "profile": "small",
+  "run_id": "c0ffee000012",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}

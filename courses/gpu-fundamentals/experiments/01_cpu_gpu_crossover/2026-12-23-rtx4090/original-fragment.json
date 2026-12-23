@@ -1,0 +1,1 @@
+{"measurements":{"sizes":[{"cpu_median_ms":0.0029,"elements":1024,"gpu_resident":{"median_ms":0.0195,"min_ms":0.0184,"p90_ms":0.0203},"gpu_with_transfers_median_ms":0.0442},{"cpu_median_ms":0.0522,"elements":1000000,"gpu_resident":{"median_ms":0.0195,"min_ms":0.0183,"p90_ms":0.0204},"gpu_with_transfers_median_ms":3.0426}]}}
