@@ -55,9 +55,30 @@ def first_resident_gpu_lead(cpu: list[float], gpu: list[float]) -> int | None:
     return None
 
 
+def reversal_intervals(
+    xs: list[int], cpu: list[float], gpu: list[float]
+) -> list[tuple[int, int]]:
+    """Return strict CPU/GPU order reversals; zero differences are ignored."""
+    intervals: list[tuple[int, int]] = []
+    last_sign: bool | None = None
+    last_index: int | None = None
+    for index, (cpu_value, gpu_value) in enumerate(zip(cpu, gpu)):
+        difference = cpu_value - gpu_value
+        if difference == 0:
+            continue
+        sign = difference > 0
+        if last_sign is not None and sign != last_sign:
+            assert last_index is not None
+            intervals.append((xs[last_index], xs[index]))
+        last_sign = sign
+        last_index = index
+    return intervals
+
+
 def load_runs() -> dict[int, list[list[float]]]:
     runs: dict[int, list[list[float]]] = defaultdict(list)
-    raw_dir = Path("raw")
+    root = Path.cwd()
+    raw_dir = root / "raw"
     for path in sorted(raw_dir.glob("*.json")):
         data = json.loads(path.read_text())
         if not isinstance(data, dict) or "sizes" not in data.get("measurements", {}):
@@ -76,7 +97,7 @@ def load_runs() -> dict[int, list[list[float]]]:
                 ]
             )
 
-    boundary = Path("boundary/measurements.txt")
+    boundary = root / "boundary/measurements.txt"
     if boundary.exists():
         for sample in json.loads(boundary.read_text()):
             for row in sample:
@@ -180,7 +201,8 @@ def main() -> None:
         for index in range(3)
     ]
 
-    with Path("timing.csv").open("w", newline="") as handle:
+    root = Path.cwd()
+    with (root / "timing.csv").open("w", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(
             [
@@ -251,14 +273,13 @@ def main() -> None:
         )
 
     for index in (1, 2):
-        for j in range(1, len(xs)):
-            if (ys[0][j - 1] > ys[index][j - 1]) != (ys[0][j] > ys[index][j]):
-                ax.axvspan(
-                    xs[j - 1],
-                    xs[j],
-                    color=("#00856C" if index == 1 else "#CA5521"),
-                    alpha=0.14,
-                )
+        for left, right in reversal_intervals(xs, ys[0], ys[index]):
+            ax.axvspan(
+                left,
+                right,
+                color=("#00856C" if index == 1 else "#CA5521"),
+                alpha=0.14,
+            )
 
     lead_state = annotate_first_lead(
         ax,
@@ -294,7 +315,7 @@ def main() -> None:
         fontproperties=font,
         color="#526579",
     )
-    fig.savefig("crossover.png", dpi=175)
+    fig.savefig(root / "crossover.png", dpi=175)
 
 
 if __name__ == "__main__":

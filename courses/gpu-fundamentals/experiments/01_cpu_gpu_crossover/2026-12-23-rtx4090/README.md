@@ -124,7 +124,7 @@ uv run --no-project --python 3.12 --with matplotlib python plot.py
 
 ### 绘制新一轮结果
 
-绘图脚本从当前工作目录读取数据，并自动选择可用的中文字体；找不到中文字体时回退到英文标签。在 GPU 主机上完成复测后，把整个 `reproduced/` 目录传回 Mac，放到本文件旁边。在本文件所在目录执行以下命令，新的图表和 CSV 会保存在 `reproduced/` 内。
+绘图脚本从当前工作目录读取 `raw/` 与 `boundary/`，并在当前工作目录写出 `timing.csv` 和 `crossover.png`；自动选择可用的中文字体，找不到中文字体时回退到英文标签。在 GPU 主机上完成复测后，把整个 `reproduced/` 目录传回 Mac，放到本文件旁边。在本文件所在目录执行以下命令，新的图表和 CSV 会保存在 `reproduced/` 内。
 
 ```bash
 (cd reproduced && uv run --no-project --python 3.12 --with matplotlib python ../plot.py)
