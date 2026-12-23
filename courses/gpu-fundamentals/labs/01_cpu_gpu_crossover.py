@@ -23,6 +23,11 @@ from course_evidence import annotated_operation, evidence_phase
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     add_common_args(parser)
+    parser.add_argument(
+        "--autodl-4090",
+        action="store_true",
+        help="Accept an AutoDL RTX 4090 (compute capability 8.9) instead of an H100/H200.",
+    )
     return parser.parse_args()
 
 
@@ -41,7 +46,7 @@ def main() -> None:
     args = parse_args()
     validate_common_args(args)
     torch = load_torch()
-    environment = require_course_gpu(torch)
+    environment = require_course_gpu(torch, autodl_4090=args.autodl_4090)
     # Keep random inputs repeatable across comparable runs.
     seed_everything(torch, args.seed)
     sizes = [1_024, 1_000_000]
