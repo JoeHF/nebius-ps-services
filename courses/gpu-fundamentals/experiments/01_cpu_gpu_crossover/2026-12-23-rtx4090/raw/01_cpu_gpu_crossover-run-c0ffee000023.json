@@ -1,0 +1,98 @@
+{
+  "correctness": {
+    "allclose": true
+  },
+  "environment": {
+    "compute_capability": "8.9",
+    "cuda_version": "13.2",
+    "gpu_family": "NVIDIA RTX 4090",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_gib": 47.4,
+    "torch_version": "2.14.0+cu132"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798012444.3604643,
+    "instrumented": false,
+    "parameters": {
+      "autodl_4090": true,
+      "implementation_sha256": "f2575360bea92815eef100fc7fc21cc720fb64b361d8278e57cae4f260ded501",
+      "iterations": 30,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 10,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798012432.2523897
+  },
+  "lab_id": "01_cpu_gpu_crossover",
+  "measurements": {
+    "sizes": [
+      {
+        "cpu_median_ms": 0.0851,
+        "elements": 5000000,
+        "gpu_resident": {
+          "median_ms": 0.049,
+          "min_ms": 0.0481,
+          "p90_ms": 0.0492
+        },
+        "gpu_with_transfers_median_ms": 5.8445
+      },
+      {
+        "cpu_median_ms": 0.12,
+        "elements": 6000000,
+        "gpu_resident": {
+          "median_ms": 0.0942,
+          "min_ms": 0.0922,
+          "p90_ms": 0.0963
+        },
+        "gpu_with_transfers_median_ms": 8.0138
+      },
+      {
+        "cpu_median_ms": 0.1544,
+        "elements": 8000000,
+        "gpu_resident": {
+          "median_ms": 0.1843,
+          "min_ms": 0.1833,
+          "p90_ms": 0.1853
+        },
+        "gpu_with_transfers_median_ms": 9.4972
+      },
+      {
+        "cpu_median_ms": 3.3361,
+        "elements": 10000000,
+        "gpu_resident": {
+          "median_ms": 0.2396,
+          "min_ms": 0.2365,
+          "p90_ms": 0.2406
+        },
+        "gpu_with_transfers_median_ms": 34.4188
+      },
+      {
+        "cpu_median_ms": 3.8842,
+        "elements": 12000000,
+        "gpu_resident": {
+          "median_ms": 0.3082,
+          "min_ms": 0.3072,
+          "p90_ms": 0.3101
+        },
+        "gpu_with_transfers_median_ms": 41.6281
+      },
+      {
+        "cpu_median_ms": 86.7476,
+        "elements": 14000000,
+        "gpu_resident": {
+          "median_ms": 0.3666,
+          "min_ms": 0.3645,
+          "p90_ms": 0.3676
+        },
+        "gpu_with_transfers_median_ms": 46.4375
+      }
+    ]
+  },
+  "profile": "small",
+  "run_id": "c0ffee000023",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}
