@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPU 性能工具（中文翻译）</title><link rel="icon" href="data:,"><style>:root {
+  color-scheme: light;
+  --ink: #24343d;
+  --muted: #52626b;
+  --code-comment: #b34700;
+  --paper: #f7f9f7;
+  --card: #ffffff;
+  --line: #dbe5e1;
+  --blue: #245880;
+  --teal: #206757;
+  --amber: #86500e;
+  --blue-wash: #eef5fc;
+  --mint-wash: #eef8f2;
+  --amber-wash: #fff7e7;
+  --reading-width: 88ch;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+a { color: var(--blue); text-underline-offset: .18em; overflow-wrap: anywhere; }
+a:hover { color: var(--teal); }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+.skip-link { position: absolute; top: .5rem; left: 1rem; transform: translateY(-180%); padding: .5rem; background: white; z-index: 10; }
+.skip-link:focus { transform: none; }
+header { padding: 3rem max(5vw, 1.25rem) 2.5rem; text-align: center; background: linear-gradient(115deg, var(--mint-wash), var(--blue-wash)); border-bottom: 1px solid var(--line); }
+h1 { max-width: 1000px; margin: 0 auto; font-size: clamp(2.1rem, 4.2vw, 3.3rem); line-height: 1.18; letter-spacing: -.035em; text-wrap: balance; }
+.guided-hours { margin: 1rem 0 0; color: var(--muted); font-size: .95rem; }
+.course-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 1.5rem; max-width: 1800px; margin: auto; padding: 2rem 1.5rem 5rem; }
+aside, main { min-width: 0; }
+nav { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; font-size: .87rem; line-height: 1.5; padding: 1.15rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; scrollbar-gutter: stable; }
+nav h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; margin: 1.6rem 0 .6rem; }
+nav ol, nav ul { padding-left: 1.2rem; }
+nav li { margin: .25rem 0; }
+nav li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+nav .section-links { list-style: none; padding: 0; }
+nav .section-links ul { list-style: disc; }
+nav summary { font-weight: 650; }
+nav a { display: inline-block; padding: .3rem .2rem; border-radius: 5px; text-decoration: none; }
+nav a:hover { text-decoration: underline; background: var(--mint-wash); }
+nav > details li > a { display: inline; }
+section, article, figure { scroll-margin-top: 1.5rem; }
+h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.25; letter-spacing: -.025em; margin: 0 0 1.1rem; }
+h3 { font-size: 1.25rem; line-height: 1.35; margin-top: 1.8rem; }
+h4 { font-size: 1.1rem; }
+h5 { font-size: 1rem; }
+h6 { font-size: .95rem; }
+h4, h5, h6 { line-height: 1.4; margin-top: 1.6rem; }
+p { margin: .7rem 0 1rem; }
+main > section { margin: 0 0 2rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2rem clamp(1.3rem, 3vw, 2.5rem); box-shadow: 0 3px 14px #24343d04; }
+main p, .lesson > div, .lesson > details, .supporting-guide > ul, .supporting-guide > ol { max-width: var(--reading-width); }
+main > section:target, article:target, figure:target { border-color: var(--teal); }
+.performance-tools { overflow-wrap: anywhere; }
+.performance-workflow { margin: 1rem 0; }
+.lesson > div, .lesson > details { margin: 1.15rem 0; }
+.lesson > .how-it-works { max-width: none; }
+.how-it-works > ul, .how-it-works > ol { max-width: var(--reading-width); }
+.lesson > div > h3, .tools-field > h3 { margin: 0 0 .7rem; color: var(--ink); font-size: 1.25rem; }
+.tools-field { margin: 1.15rem 0; }
+.next-steps-list { padding-left: 1.5rem; }
+.next-steps-list > li { margin: 1.5rem 0; padding-left: .25rem; }
+.next-steps-list > li > h3 { margin: 0 0 .7rem; }
+#guide-glossary > dl { max-width: var(--reading-width); }
+#official-references > ol { list-style-type: decimal; padding-left: 1.5rem; }
+#official-references li { margin: .6rem 0; }
+dt { margin-top: .75rem; font-weight: 650; overflow-wrap: anywhere; }
+dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.lesson .lesson-outcome { border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+.lesson .warning { border-color: var(--amber); background: var(--amber-wash); }
+.lesson .lesson-visuals { padding-top: .5rem; border-top: 1px solid var(--line); }
+summary { cursor: pointer; }
+details > summary { padding: .35rem 0; }
+code { font: .88em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--blue-wash); border-radius: 3px; padding: .1em .3em; overflow-wrap: anywhere; }
+strong code { font-weight: inherit; }
+pre { margin: 1rem 0; padding: 1rem; background: #f4f7f9; border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-width: 100%; }
+pre code { padding: 0; background: none; overflow-wrap: normal; }
+pre code .code-comment { color: var(--code-comment); }
+.table-scroll { width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin: 1rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .75rem .85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 14em; overflow-wrap: normal; }
+th { background: var(--blue-wash); font-weight: 650; }
+tbody tr:last-child td { border-bottom: 0; }
+.course-contract { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.course-contract > div { border-top: 3px solid var(--teal); padding: .4rem .4rem 0; }
+.course-contract h3 { margin-top: .5rem; }
+.lab, .supporting-guide { padding: 1.4rem 0; border-top: 1px solid var(--line); }
+.lab h3, .supporting-guide > h3 { margin-top: .5rem; }
+.lab-guide { display: block; }
+.lab-guide-section { margin: 1.5rem 0; }
+.lab-guide-section h4 { font-size: 1.1rem; color: var(--teal); margin-bottom: .5rem; }
+.practice-links, .lab-lessons { border-left: 3px solid var(--teal); padding-left: 1rem; }
+.lab-scope { display: inline-block; margin-top: 0; padding: .1rem .6rem; border-radius: 20px; color: var(--teal); background: var(--mint-wash); font-size: .85rem; }
+.lab-source { margin-top: 1.2rem; border: 1px solid var(--line); padding: .65rem 1rem; border-radius: 8px; }
+.lab-source > summary { color: var(--blue); overflow-wrap: anywhere; }
+.setup-guide, .route-heading, .lesson h2, .lab h3 { overflow-wrap: anywhere; }
+.optional-study { margin-top: 1.5rem; padding-top: .25rem; border-top: 1px solid var(--line); }
+figure { margin: 1.5rem 0 2rem; padding: .75rem; border: 1px solid var(--line); border-radius: 10px; background: white; min-width: 0; width: 100%; }
+.guide-image { max-width: 640px; margin-inline: auto; }
+.guide-image img { display: block; width: 100%; height: auto; }
+.comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem; margin: 1.5rem 0; }
+.comparison-panel { min-width: 0; }
+.comparison-panel > :first-child { margin-top: 0; }
+svg { display: block; width: 100%; max-width: 100%; height: auto; font: 18px Arial, Helvetica, sans-serif; color: var(--ink); fill: var(--ink); }
+svg .diagram-label { font-size: 15px; }
+svg .diagram-small { font-size: 13px; }
+.overview-diagram svg rect, .overview-diagram svg .diagram-shape { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 2; }
+.overview-diagram svg .arrows { stroke: var(--teal); stroke-width: 3; }
+.overview-diagram svg .axes, .overview-diagram svg .timeline { stroke: var(--blue); stroke-width: 3; }
+.overview-diagram svg .roofline { fill: none; stroke: var(--amber); stroke-width: 5; }
+.overview-diagram svg .diagram-note { font-size: 15px; fill: var(--muted); }
+.overview-diagram svg .exposed { fill: var(--amber-wash); stroke: var(--amber); }
+figcaption { padding: .8rem .4rem .25rem; font-size: .92rem; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--muted); font-size: .9rem; }
+.catalog-navigation { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1rem; }
+.catalog-home { font-weight: 650; }
+.course-switcher { margin-top: .5rem; }
+.course-switcher ul { list-style: none; padding: 0; }
+.course-switcher li { margin-top: .5rem; }
+.course-switcher [aria-current="page"] { display: block; padding: .4rem; border-left: 3px solid var(--teal); background: var(--mint-wash); font-weight: 650; }
+.current-label { display: block; font-size: .75rem; font-weight: 400; color: var(--muted); }
+.license-footer small { display: block; font-size: .875rem; line-height: 1.65; }
+.license-footer details { margin-top: .8rem; }
+.license-footer summary { font-size: .875rem; }
+.license-text { white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.65 system-ui, sans-serif; }
+@media (max-width: 950px) {
+  .course-layout { grid-template-columns: 1fr; padding: 1rem 1rem 3rem; gap: 1.5rem; }
+  nav { position: static; max-height: none; }
+  nav > details > ol { columns: 2; column-gap: 2rem; }
+  nav li { break-inside: avoid; }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  header { padding: 2.3rem 1.2rem 2rem; }
+  .course-layout { padding: 1rem .65rem 3rem; }
+  main > section { padding: 1.2rem 1rem; }
+  nav > details > ol { columns: 1; }
+  .course-contract { grid-template-columns: 1fr; }
+  h2 { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  body { background: white; font-size: 11pt; }
+  .course-layout { display: block; padding: 0; }
+  aside, .skip-link { display: none; }
+  header { padding: 1rem; }
+  main > section { border: 0; padding: 0; box-shadow: none; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* Keep the short result instructions visible beneath the source disclosures. */
+.lab-results { margin-top: 1.2rem; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.lab-results h4 { margin-top: 0; }
+.lab-diagram { margin: 1rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .65rem 1rem; }
+.lab-diagram > summary { cursor: pointer; color: var(--blue); }
+</style></head>
+<body class="text-course"><a class="skip-link" href="#main">跳到课程正文</a>
+<header><h1>GPU 性能工具</h1><p class="guided-hours">预计引导学时：1</p><p class="guided-hours">本页为中文翻译，原文：<a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/gpu-performance-tools/index.html">GPU Performance Tools</a>（Nebius，Apache License 2.0）</p></header>
+<div class="course-layout"><aside><nav id="course-contents" aria-label="课程目录"><div class="catalog-navigation">
+<a class="catalog-home" target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/index.html">← 课程目录</a>
+<details class="course-switcher"><summary>课程与指南</summary>
+<ul><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/soperator/index.html">Soperator：运行在 Kubernetes 上的 Nebius Slurm 集群</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/lab-guide.html">实验指南</a></li><li><span aria-current="page" data-course="gpu-performance-tools">GPU 性能工具<span class="current-label">当前课程</span></span></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/pytorch-gpu-performance-engineering/index.html">面向 GPU 性能工程的 PyTorch</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/gpu-fundamentals/index.html">GPU 基础</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/gpu-optimizations/index.html">GPU 性能优化</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/llm-training/index.html">LLM 训练</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/llm-inference/index.html">LLM 推理</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/custom-cuda-kernels/index.html">面向 GPU 优化的自定义 CUDA 内核</a></li><li><a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/advanced-gpu-communication/index.html">进阶实验：多 GPU 多节点通信优化</a></li></ul></details></div><details open><summary>本页目录</summary>
+<ul class="section-links"><li><a href="#course-overview">课程概览</a></li></ul><h2>课时</h2><ol><li><a href="#lesson-1-choose-evidence-and-read-native-jobs">选择证据并读懂原生作业</a></li><li><a href="#lesson-2-nsight-systems-and-nvtx-regions">Nsight Systems 与 NVTX 区间</a></li><li><a href="#lesson-3-nsight-compute-kernel-analysis">Nsight Compute 内核分析</a></li><li><a href="#lesson-4-pytorch-operator-profiling">PyTorch 算子性能分析</a></li><li><a href="#lesson-5-grafana-and-victoriametrics">Grafana 与 VictoriaMetrics</a></li></ol>
+<h2>参考与延伸阅读</h2><ul class="section-links"><li><a href="#next-steps">下一步去哪里</a></li><li><a href="#guide-glossary">术语表</a></li><li><a href="#official-references">官方参考</a></li></ul></details></nav></aside>
+<main id="main"><section id="course-overview"><h2>课程概览</h2><p>《GPU 性能工具》介绍实战 GPU 课程中所使用的原生命令与证据。你将学会如何读懂 Slurm 作业、选择性能分析器（profiler），并解读时间线、内核计数器、算子汇总与仪表盘指标。</p><p>请在 Soperator 之后阅读本课程，然后在《GPU 基础》或实战实验之前，继续学习《面向 GPU 性能工程的 PyTorch》。具备基础 Linux 知识、并能读懂小型 Python 示例即可；《GPU 基础》不是先修课。在跟进实战课程时，可以回到这里查阅命令与参数的解释。</p><p>本参考课程没有实验与练习，阅读时也无需运行中的集群。实验专用命令请参见各实战课程，环境准备请参见《实验指南》。文中插图使用合成数值来解释概念，并非真实测量记录。</p></section>
+
+<section class="lesson" id="lesson-1-choose-evidence-and-read-native-jobs"><h2>1. 选择证据并读懂原生作业</h2><div class="lesson-outcome"><h3>目标</h3><p>区分工作负载规模、性能分析与性能测量；说明原生 Slurm 的作业流程。</p></div><div class="how-it-works"><h3>工作原理</h3><p>性能分析器会在工作负载运行时记录应用活动。插桩与内核重放都可能改变执行时间。请先建立一个正确的、未做性能分析的基线。用一次单独的采集去调查某个具体问题，然后重复最初的未分析测量，来判断改动是否有效。</p><figure class="detail-diagram" id="detail-tools-measurement-loop">
+<svg viewBox="0 0 320 210" style="max-width: 380px; margin-inline: auto" role="img" aria-labelledby="tools-title tools-desc"><title id="tools-title">有测量的优化循环</title><desc id="tools-desc">先测量未做性能分析的基线；用 Systems、Compute 和 Grafana 检查；只改变一个变量；再次测量并检查正确性，然后才保留改动。</desc><rect x="5" y="5" width="310" height="200" rx="10" fill="#edf3f7"/><g fill="#172b3a" font-size="15"><text x="20" y="35">测量 → 检查 → 预测</text><text x="20" y="70">↓ 只改变一个变量</text><text x="20" y="105">↓ 再次测量 → 检查正确性</text><text x="20" y="140">↓ 解释结果</text></g><text x="20" y="170" fill="#172b3a" font-size="13">分析器运行用来解释。</text><text x="20" y="190" fill="#172b3a" font-size="13">未分析运行确定结果。</text></svg>
+<figcaption><strong>有测量的优化循环</strong><p>先测量未做性能分析的基线；用 Systems、Compute 和 Grafana 检查；只改变一个变量；再次测量并检查正确性，然后才保留改动。</p></figcaption></figure><p><code>--workload small|large</code> 选择问题规模。每个实验只有一个 <code>.sbatch</code> 文件；<code>--profiler</code> 决定它运行什么。原生 Slurm 与 NVIDIA 命令都保留在该文件中、清晰可见。</p><div class="table-scroll" tabindex="0" role="region" aria-label="可滚动表格"><table><thead><tr><th scope="col">分析器选择</th><th scope="col">执行内容</th></tr></thead><tbody><tr><td>省略或 <code>none</code></td><td>只运行常规实验。</td></tr><tr><td><code>nsys</code></td><td>只运行受支持的 Systems 诊断。</td></tr><tr><td><code>ncu</code></td><td>只运行受支持的 Compute 诊断。</td></tr><tr><td><code>all</code></td><td>在全新进程中先运行受支持的 Systems，再运行 Compute；不运行常规实验。</td></tr></tbody></table></div><p><code>all</code> 会把不受支持的工具记录为“已跳过”并附上原因。如果两者都不适用，它会在不运行工作负载的情况下记录一个跳过结果。显式请求不受支持的工具会直接失败。执行、超时、权限、报告或清理阶段的失败会中止后续阶段。必须先停止服务器，才能开始下一次采集。</p><p>讲解性能分析器的实验，在常规执行时会保留内置的 PyTorch 采集器，在外部采集时将其关闭。它们的常规计时仍带有插桩。可选的 CUDA 与双节点采集会说明其实际范围；针对分布式梯度重叠的 Compute 采集使用一个本地的反向传播伴随程序。显式指定的 <code>--device cpu</code> 或拓扑选择，绝不会被悄悄改掉以凑成一次诊断运行。</p><pre tabindex="0"><code>sbatch slurm/01_cpu_gpu_crossover.sbatch --workload small --profiler nsys
+sbatch slurm/01_cpu_gpu_crossover.sbatch --workload small --profiler ncu</code></pre><p><code>sbatch</code> 提交作业并申请资源分配。文件顶部的 <code>#SBATCH</code> 行描述其资源。<code>srun</code> 使用该分配启动一个作业步。一条 <code>srun python labs/example.py ...</code> 会为每个任务启动一个 Python 程序，而不是把周边文档提到的所有 Python 文件都跑一遍。分开的 <code>srun</code> 命令会创建分开的作业步；当一个实验需要多个程序时，请使用顺序命令或显式的并发作业步。</p><div class="table-scroll" tabindex="0" role="region" aria-label="可滚动表格"><table><thead><tr><th scope="col">Slurm 或 shell 选项</th><th scope="col">在本课程中的含义</th></tr></thead><tbody><tr><td><code>--nodes</code>、<code>--ntasks</code>、<code>--ntasks-per-node</code></td><td>分配节点与进程；分布式作业会显式声明其布局。</td></tr><tr><td><code>--gpus-per-node</code></td><td>为作业在每个节点上分配这么多数量的 GPU。</td></tr><tr><td><code>--gpus-per-task</code></td><td>为每个启动的任务分配 GPU；仅凭分区名称并不会分配 GPU。</td></tr><tr><td><code>--cpus-per-task</code>、<code>--mem</code>、<code>--time</code></td><td>作业或作业步的 CPU、内存与墙钟时间上限。</td></tr><tr><td><code>--kill-on-bad-exit=1</code></td><td>当一个任务失败时，结束同组任务。</td></tr><tr><td><code>--no-requeue</code></td><td>不自动重启同一作业；重试需要新的作业 ID。</td></tr><tr><td><code>--output</code>、<code>--error</code></td><td>调度器的 stdout/stderr 文件。<code>%j</code> 展开为作业 ID；<code>%J</code> 包含作业步，<code>%t</code> 标识任务。父目录必须在提交前就已存在。</td></tr><tr><td><code>--parsable</code></td><td>以机器可读的形式返回作业 ID，便于批量编排。</td></tr><tr><td><code>--</code></td><td>在命令支持该约定时，结束该命令的选项。它不表示“运行另一个脚本”。其后的内容都属于该命令的位置参数。</td></tr><tr><td><code>"$@"</code></td><td>把当前脚本剩余的参数作为独立的、带引号的参数转发出去。</td></tr></tbody></table></div><p>作业请求与作业步请求的作用范围不同。批处理脚本预留的是可选的最大分配；显式的 <code>srun --nodes=1 --ntasks=1 --cpus-per-task=8 --gpus-per-task=1</code> 则把较小的作业步限制在其实际需求内。CPU 作业步使用 <code>--gres=none</code>。多作业步作业需要区分这一点。<code>#SBATCH</code> 指令中的 shell 变量不会被展开；请从课程目录提交，这样相对的源路径与输出路径才能正确解析。</p><p>作业摘要请读取 <code>results/LAB/jobs/JOB_ID/result.json</code>。原始输出被隔离在 <code>results/LAB/jobs/JOB_ID/stages/STAGE/{results,profiles,logs,artifacts}</code> 下。调度器日志仍为 <code>results/LAB/logs/JOB_ID.out</code> 与 <code>.err</code>。共享的准备流程会创建父目录；作业会独占创建自己的私有目录。已有文件绝不会被“最新文件”规则选中。</p><p>诊断命令使用 <code>timeout --signal=TERM --kill-after=15s 900s</code>：900 秒后发送 TERM，必要时再过 15 秒发送 KILL。这为进程寿命设定了上限。分析器的采集时长控制的是数据收集，而不是整个应用的寿命。启动器还会为每个阶段设定上限，并预留收尾时间外加 60 秒用于最终的 JSON 更新。若调度器时限会缩短所选流程，它会拒绝该时限。</p></div><div class="mental-model"><h3>心智模型</h3><p>常规作业测量结果；诊断作业帮助解释结果。每个作业独占自己的证据。</p></div></section>
+
+<section class="lesson" id="lesson-2-nsight-systems-and-nvtx-regions"><h2>2. Nsight Systems 与 NVTX 区间</h2><div class="lesson-outcome"><h3>目标</h3><p>读懂时间线，理解命名区间、采集边界以及各个 Systems 参数。</p></div><div class="how-it-works"><h3>工作原理</h3><p><strong>Nsight Systems</strong> 记录一条时间线：CPU 活动、CUDA 调用、内存拷贝、GPU 内核与通信。每一行代表一类活动；它在时间轴上的位置告诉你它何时发生。CUDA 是 CPU 用来提交 GPU 工作的软件接口。内核（kernel）是在 GPU 上执行的函数。NVTX 提供应用侧标签，下文会解释。</p><p>考虑一个请求：先在 CPU 上准备输入，把它拷贝到 GPU，运行一个内核，再把结果取回。在示例中，CPU 在 0 到 2 毫秒（ms）之间准备数据。输入拷贝占 2–3 ms，内核占 3–6 ms，输出拷贝占 6–7 ms。内核耗时 3 ms，而整个请求耗时 7 ms。若其他成本保持不变，把内核提速一倍，会让这个建模请求降到 5.5 ms；它并不会让请求的总时间减半。</p><figure class="detail-diagram" id="detail-tools-systems-timeline">
+<svg viewBox="0 0 600 392" role="img" aria-labelledby="tools-systems-timeline-title tools-systems-timeline-desc">
+<title id="tools-systems-timeline-title">内核只是请求的一部分</title>
+<desc id="tools-systems-timeline-desc">从左到右按毫秒读。不同的行把 CPU 活动与 GPU 工作和拷贝区分开。这个合成请求包含 2 ms 准备、1 ms 输入拷贝、3 ms 内核执行和 1 ms 输出拷贝。In 与 Out 标注输入拷贝与输出拷贝。箭头把一次短暂的主机端发起连接到它的 GPU 内核；它不表示时长。</desc>
+<rect x="1" y="1" width="598" height="390" rx="16" fill="#ffffff" stroke="#c9d5dc" stroke-width="1.5"/>
+<g font-family="Arial, sans-serif">
+<line x1="24" y1="91" x2="576" y2="91" stroke="#dce5e9" stroke-width="1"/>
+<text x="24" y="40" font-size="32" text-anchor="start" fill="#24343d" font-weight="700">Nsight Systems</text>
+<text x="24" y="75" font-size="20" text-anchor="start" fill="#52626b" font-weight="400">合成串行请求 · 时间 →</text>
+<text x="96" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">0</text>
+<line x1="96" y1="126" x2="96" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="164" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">1</text>
+<line x1="164" y1="126" x2="164" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="232" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">2</text>
+<line x1="232" y1="126" x2="232" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="300" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">3</text>
+<line x1="300" y1="126" x2="300" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="368" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">4</text>
+<line x1="368" y1="126" x2="368" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="436" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">5</text>
+<line x1="436" y1="126" x2="436" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="504" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">6</text>
+<line x1="504" y1="126" x2="504" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="572" y="120" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">7</text>
+<line x1="572" y1="126" x2="572" y2="317" stroke="#b8c6ce" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="572" y="153" font-size="18" text-anchor="end" fill="#52626b" font-weight="400">ms</text>
+<text x="20" y="205" font-size="20" text-anchor="start" fill="#245880" font-weight="700">CPU</text>
+<text x="20" y="291" font-size="20" text-anchor="start" fill="#206757" font-weight="700">GPU</text>
+<rect x="96" y="163" width="136" height="78" rx="8" fill="#eef5fc" stroke="#245880" stroke-width="1.5"/>
+<text x="164" y="194" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">准备</text>
+<text x="164" y="222" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">输入</text>
+<rect x="300" y="163" width="272" height="78" rx="8" fill="#fff7e7" stroke="#86500e" stroke-width="1.5"/>
+<text x="436" y="194" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">等待</text>
+<text x="436" y="222" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">结果</text>
+<rect x="244" y="181" width="18" height="31" rx="3" fill="#fff7e7" stroke="#86500e" stroke-width="1.5"/>
+<text x="249" y="160" font-size="18" text-anchor="middle" fill="#86500e" font-weight="400">发起</text>
+<line x1="263" y1="214" x2="301" y2="264" stroke="#245880" stroke-width="2"/>
+<polygon points="301.0,264.0 294.6,261.1 300.0,257.1" fill="#245880"/>
+<rect x="232" y="263" width="68" height="54" rx="5" fill="#f0f7f5" stroke="#8db2a9" stroke-width="1.5"/>
+<text x="266" y="297" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">In</text>
+<rect x="300" y="263" width="204" height="54" rx="5" fill="#dbeee7" stroke="#206757" stroke-width="1.5"/>
+<text x="402" y="297" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">内核</text>
+<rect x="504" y="263" width="68" height="54" rx="5" fill="#f0f7f5" stroke="#8db2a9" stroke-width="1.5"/>
+<text x="538" y="297" font-size="22" text-anchor="middle" fill="#24343d" font-weight="400">Out</text>
+<rect x="20" y="339" width="560" height="38" rx="8" fill="#eef5f7"/>
+<text x="300" y="363" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">3 ms 内核 · 整个请求 7 ms</text>
+</g>
+</svg>
+<figcaption><strong>跟随 CPU 工作、拷贝与一个 GPU 内核</strong><p>从左到右按毫秒读。不同的行把 CPU 活动与 GPU 工作和拷贝区分开。这个合成请求包含 2 ms 准备、1 ms 输入拷贝、3 ms 内核执行和 1 ms 输出拷贝。In 与 Out 标注输入拷贝与输出拷贝。箭头把一次短暂的主机端发起连接到它的 GPU 内核；它不表示时长。</p></figcaption></figure><p>按毫秒刻度从左到右阅读时间线。上排显示 CPU 活动；下排显示 GPU 内核与拷贝（<code>In</code> 表示输入拷贝，<code>Out</code> 表示输出拷贝）。每个方框跨越其活动的时间区间。斜向箭头把短暂的主机端发起与它提交的内核连起来；箭头表示关联，不表示时长。CPU 可以在输入拷贝仍在进行时就提交内核，但这里展示的内核会等待该拷贝完成。主机端发起只是一次很短的提交，并非整个 GPU 执行过程。在 Systems 中，选中该请求区间，展开 CUDA API 与 GPU 行，沿着发起的关联找到对应内核。一段很长的 CPU 区间可能是在执行、在提交工作，也可能是在等待：先检查它的调用，再归因。GPU 活动的重叠可以证明存在并发；这种重叠是否有益，取决于它们的依赖关系和端到端结果。本例中的 GPU 操作是刻意串行化的：拷贝与内核并不重叠。</p><p>Systems 作业中包含形如下方的命令；其实际应用、报告路径和资源请求因实验而异：</p><pre tabindex="0"><code>nsys profile --trace=cuda,nvtx,osrt \
+  --cuda-trace-scope=process-tree --sample=none --cpuctxsw=none \
+  --discard-environment=true --force-overwrite=false \
+  --duration=300 --kill=none --wait=all \
+  --output &quot;$REPORT_PREFIX&quot; python labs/example.py --workload small</code></pre><div class="table-scroll" tabindex="0" role="region" aria-label="可滚动表格"><table><thead><tr><th scope="col">Systems 选项</th><th scope="col">含义与所选行为</th></tr></thead><tbody><tr><td><code>profile</code></td><td>启动应用并收集一份报告。</td></tr><tr><td><code>--trace=cuda,nvtx,osrt</code></td><td>收集 CUDA 活动、应用注解与操作系统运行时调用。选定的通信类作业还会启用 <code>nccl</code> 或 <code>ucx</code>，以检查这些库。</td></tr><tr><td><code>--cuda-trace-scope=process-tree</code></td><td>包含被启动进程树中的 CUDA 活动。</td></tr><tr><td><code>--sample=none</code></td><td>关闭 CPU 指令指针采样；CUDA 与 NVTX 跟踪仍然启用。</td></tr><tr><td><code>--cpuctxsw=none</code></td><td>关闭 CPU 上下文切换跟踪，以减少无关数据与开销。</td></tr><tr><td><code>--discard-environment=true</code></td><td>把环境变量排除在报告之外；它并不会清空应用自身的环境。</td></tr><tr><td><code>--force-overwrite=false</code></td><td>拒绝覆盖已存在的报告。</td></tr><tr><td><code>--duration=300</code></td><td>将跟踪收集限制在 300 秒内。如果有意思的工作发生在更晚，报告可能不完整。</td></tr><tr><td><code>--kill=none</code></td><td>不因为收集结束就杀死应用。</td></tr><tr><td><code>--wait=all</code></td><td>等待应用及其子进程，包括被重新指定父进程的子进程。</td></tr><tr><td><code>--wait=primary</code></td><td>仅用于受控的长生命周期服务实验；等待被启动的主进程，而服务清理由协调方负责。</td></tr><tr><td><code>--output</code></td><td>报告前缀；Systems 会追加 <code>.nsys-rep</code>。<code>%p</code> 展开为进程 ID，<code>%q{NAME}</code> 展开为环境变量，从而隔离作业、作业步与 worker。</td></tr><tr><td><code>--trace-fork-before-exec=true</code></td><td>在服务进程树中包含 fork 与 exec 之间的活动。</td></tr><tr><td><code>--cuda-graph-trace=node</code></td><td>跟踪单个 CUDA Graph 节点；这会增加细节与开销。</td></tr><tr><td><code>--capture-range=cudaProfilerApi</code></td><td>当应用调用 CUDA profiler API 时开始采集。</td></tr><tr><td><code>--capture-range-end=stop</code></td><td>当该 API 控制的区间结束时停止收集。</td></tr><tr><td><code>--flush-on-cudaprofilerstop=false</code></td><td>服务专用控制：把落盘推迟到受控关闭时，而不是在每次 stop 调用时都落盘。</td></tr></tbody></table></div><p><code>env -u DEBUGINFOD_URLS</code> 会为该命令移除远程调试符号服务器设置，避免等待外部符号下载。原生服务作业使用带确认的 <code>POST /start_profile</code> 与 <code>/stop_profile</code> 请求。vLLM 的 <code>--profiler-config.profiler cuda</code> 选择由 CUDA profiler API 控制；它是应用选项，而不是 Nsight 选项。作业会在关闭后检查是否存在非空的原生报告。</p><p>在 Nsight Systems 中打开 <code>.nsys-rep</code>，并关联 NVTX、CUDA API、内核、拷贝与通信各行。<code>nsys stats REPORT.nsys-rep</code> 会打印原生汇总；仅凭汇总无法确定主机端工作在哪里与 GPU 执行重叠。</p><p>测量区间是应用中被选来观察的那一部分。NVIDIA 的 NVTX 区间为这类区间提供了明确的名称，但命名一个区间并不会自动启动计时器，也不会限制每次采集的范围。Systems 可以显示它；Compute 可以选择在其中启动的内核。请把 <code>course_measure</code> 放在预热之后，并单独使用具备完成感知能力的计时。</p><p>NVTX（NVIDIA Tools Extension Library）是 NVIDIA 的注解 API：通过函数调用把你自己的名字附加到应用活动上。标记（marker）标注某一个瞬间，例如“输入已就绪”。区间（range）标注起止之间的一段过程，例如“提交前向传播”。嵌套区间表明较小的操作属于较大的步骤。Nsight Systems 会把这些注解与 CUDA 活动一起显示；Nsight Compute 可以用命名区间来选择在其中启动的内核。NVTX 为这些工具提供上下文，它本身并不采集 GPU 计数器。</p><p>下面这个简短示例使用 PyTorch 的 NVTX 接口，课程实验中已在使用它。它需要支持 CUDA 的 PyTorch 运行时和 GPU。这是一段说明性的诊断代码，不是基准测试，也不是新的实验命令。在带注解的计算开始之前，输入已经位于 GPU 显存中。</p><pre tabindex="0"><code>import torch
+from torch.cuda import nvtx
+
+x = torch.randn(1024, 1024, device=&quot;cuda&quot;)
+torch.cuda.synchronize()  <span class="code-comment"># 在本示例之前完成输入创建。</span>
+nvtx.mark(&quot;input_ready&quot;)
+
+with nvtx.range(&quot;step&quot;):
+    with nvtx.range(&quot;square&quot;):
+        y = x * x
+    nvtx.mark(&quot;square_submitted&quot;)
+    with nvtx.range(&quot;reduce&quot;):
+        total = y.sum()
+    with nvtx.range(&quot;wait_for_result&quot;):
+        torch.cuda.synchronize()
+
+nvtx.mark(&quot;result_ready&quot;)</code></pre><p><code>with</code> 语句块会开启并关闭区间，即使 Python 抛出异常也一样。<code>nvtx.mark(...)</code> 记录一个点，而不开启区间。<code>square</code> 与 <code>reduce</code> 区间包住的是提交 GPU 工作的 CPU 调用，它们可能在对应内核完成之前就结束了。<code>wait_for_result</code> 中显式的 <code>torch.cuda.synchronize()</code> 让 CPU 等待；NVTX 本身并不会。因此在一次成功的运行中，最后一个标记出现在 GPU 完成之后。标量 <code>total</code> 仍然留在 GPU 显存中：等待并没有把它拷贝到 CPU。</p><figure class="detail-diagram" id="detail-tools-nvtx-timeline">
+<svg viewBox="0 0 600 455" role="img" aria-labelledby="tools-nvtx-ranges-title tools-nvtx-ranges-desc">
+<title id="tools-nvtx-ranges-title">名字标识提交与完成</title>
+<desc id="tools-nvtx-ranges-desc">从左到右读。菱形表示瞬间；方框跨越区间。CPU 上的 square、reduce 与 wait_for_result 区间嵌套在 step 内。GPU 工作可以在其提交区间结束后继续。蓝色虚线箭头把提交与内核相连；琥珀色箭头把 GPU 完成与显式等待的返回（先于 result_ready）相连。位置与宽度是示意性的，并非实测时长。</desc>
+<rect x="1" y="1" width="598" height="453" rx="16" fill="#ffffff" stroke="#c9d5dc" stroke-width="1.5"/>
+<g font-family="Arial, sans-serif">
+<line x1="24" y1="91" x2="576" y2="91" stroke="#dce5e9" stroke-width="1"/>
+<text x="24" y="40" font-size="32" text-anchor="start" fill="#24343d" font-weight="700">NVTX 注解</text>
+<text x="24" y="75" font-size="20" text-anchor="start" fill="#52626b" font-weight="400">示意顺序 · 时间 →</text>
+<text x="24" y="115" font-size="18" text-anchor="start" fill="#245880" font-weight="400">input_ready</text>
+<text x="576" y="115" font-size="18" text-anchor="end" fill="#245880" font-weight="400">result_ready</text>
+<text x="210" y="151" font-size="18" text-anchor="middle" fill="#245880" font-weight="400">square_submitted</text>
+<polygon points="84,170 91,177 84,184 77,177" fill="#245880"/>
+<line x1="84" y1="124" x2="84" y2="168" stroke="#245880" stroke-width="2"/>
+<polygon points="210,170 217,177 210,184 203,177" fill="#245880"/>
+<line x1="210" y1="157" x2="210" y2="168" stroke="#245880" stroke-width="2"/>
+<polygon points="566,170 573,177 566,184 559,177" fill="#245880"/>
+<line x1="566" y1="124" x2="566" y2="168" stroke="#245880" stroke-width="2"/>
+<text x="20" y="229" font-size="20" text-anchor="start" fill="#245880" font-weight="700">CPU</text>
+<rect x="85" y="195" width="467" height="105" rx="8" fill="#f6f8fa" stroke="#aabcc6" stroke-width="1.5"/>
+<text x="99" y="222" font-size="22" text-anchor="start" fill="#24343d" font-weight="700">step</text>
+<rect x="95" y="237" width="102" height="49" rx="8" fill="#eef5fc" stroke="#245880" stroke-width="1.5"/>
+<text x="146" y="268" font-size="20" text-anchor="middle" fill="#24343d" font-weight="400">square</text>
+<rect x="219" y="237" width="102" height="49" rx="8" fill="#eef5fc" stroke="#245880" stroke-width="1.5"/>
+<text x="270" y="268" font-size="20" text-anchor="middle" fill="#24343d" font-weight="400">reduce</text>
+<rect x="341" y="237" width="200" height="49" rx="8" fill="#fff7e7" stroke="#86500e" stroke-width="1.5"/>
+<text x="441" y="268" font-size="20" text-anchor="middle" fill="#24343d" font-weight="400">wait_for_result</text>
+<text x="20" y="363" font-size="20" text-anchor="start" fill="#206757" font-weight="700">GPU</text>
+<rect x="127" y="338" width="171" height="51" rx="8" fill="#eef8f2" stroke="#206757" stroke-width="1.5"/>
+<text x="212" y="371" font-size="20" text-anchor="middle" fill="#24343d" font-weight="400">Square</text>
+<rect x="318" y="338" width="167" height="51" rx="8" fill="#eef8f2" stroke="#206757" stroke-width="1.5"/>
+<text x="402" y="371" font-size="20" text-anchor="middle" fill="#24343d" font-weight="400">Reduce</text>
+<line x1="139" y1="287" x2="151" y2="336" stroke="#245880" stroke-width="2" stroke-dasharray="4 4"/>
+<polygon points="151.0,336.0 146.3,330.8 152.8,329.2" fill="#245880"/>
+<line x1="265" y1="287" x2="330" y2="336" stroke="#245880" stroke-width="2" stroke-dasharray="4 4"/>
+<polygon points="330.0,336.0 323.1,335.0 327.1,329.6" fill="#245880"/>
+<line x1="487" y1="340" x2="535" y2="287" stroke="#86500e" stroke-width="2" stroke-dasharray="4 4"/>
+<polygon points="535.0,287.0 533.4,293.8 528.4,289.3" fill="#86500e"/>
+<rect x="20" y="404" width="560" height="36" rx="8" fill="#eef5f7"/>
+<text x="300" y="427" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">NVTX 只打标签；synchronize() 才等待</text>
+</g>
+</svg>
+<figcaption><strong>把 NVTX 标记与区间和 GPU 完成对应起来</strong><p>从左到右读。菱形表示瞬间；方框跨越区间。CPU 上的 <code>square</code>、<code>reduce</code> 与 <code>wait_for_result</code> 区间嵌套在 <code>step</code> 内。GPU 工作可以在其提交区间结束后继续。蓝色虚线箭头把提交与内核相连；琥珀色箭头把 GPU 完成与显式等待的返回（先于 <code>result_ready</code>）相连。位置与宽度是示意性的，并非实测时长。</p></figcaption></figure><p>从左到右阅读这张示意图。菱形表示瞬间，方框跨越区间；它们的宽度只表示相对先后，而非实测时长。上排是 CPU 的 <code>step</code> 区间及其嵌套区间；下排是已提交的 GPU 内核。蓝色虚线箭头连接提交与执行。琥珀色虚线箭头连接 GPU 完成与显式等待的返回。<code>square_submitted</code> 标记出现在 <code>square</code> 内核完成之前，而 <code>result_ready</code> 出现在等待返回与 <code>step</code> 结束之后。</p><p>这些名字体现了下面这些实用能力：</p><ul><li><strong>定位事件：</strong>在 Systems 中搜索 <code>input_ready</code> 或 <code>result_ready</code>，找到请求边界。标记没有时长；它不是计时器。</li><li><strong>归组工作：</strong>展开 <code>step</code>，查看其嵌套的 <code>square</code>、<code>reduce</code> 与 <code>wait_for_result</code> 区间。这把高层操作与提交它的代码联系起来。</li><li><strong>解释等待：</strong>把 <code>square_submitted</code> 与关联的 GPU 内核以及 <code>wait_for_result</code> 做对比。一个很短的提交区间后面跟着很长的等待，说明为什么一次很快的 Python 调用并不能证明 GPU 结果也很快。</li><li><strong>聚焦采集：</strong>用 <code>square</code> 作为 Compute 采集的 NVTX 区间，选中在其中启动的乘法内核，并排除 <code>reduce</code> 的启动。对这类 push/pop 区间，Compute 的选择器是 <code>--nvtx --nvtx-include 'square/'</code>；结尾的斜杠表示 push/pop 区间。当一个区间启动了多个内核时，请把它与实验中的内核名称和启动次数控制项结合使用。该选择器只过滤分析范围，不会改变计算本身。</li></ul><p>区间的 CPU 时长并不自动等于它的 GPU 执行时间。设备端计时请使用关联的 GPU 活动或 CUDA 事件。课程提供的采集路径还会标注 <code>course_warmup</code>、<code>course_measure</code> 以及完整的 <code>lab_workload</code> 等阶段；《GPU 基础》实验 01 额外添加 <code>h2d_inputs</code>、<code>gpu_expression</code> 与 <code>d2h_output</code>，用于其包含传输的诊断运行。共享的课程注解在采集时启用，从而让这些包装不进入干净的验收计时。</p></div><div class="mental-model"><h3>心智模型</h3><p>NVTX 提供应用上下文。Systems 展示时间与关联；仅靠注解不会同步 CUDA。</p></div></section>
+
+<section class="lesson" id="lesson-3-nsight-compute-kernel-analysis"><h2>3. Nsight Compute 内核分析</h2><div class="lesson-outcome"><h3>目标</h3><p>选择一个有代表性的被测内核，理解重放、计数器分区以及各个 Compute 参数。</p></div><div class="how-it-works"><h3>工作原理</h3><p>Nsight Compute 为选定的 GPU 内核采集硬件计数器。计数器描述硬件完成的工作，例如移动的字节数或执行的指令数。该工具常常通过重放内核来收集成组的计数器，因此它的采集是一次带有额外开销的诊断实验。</p><p>假设 Systems 显示某个向量加法内核是主要的 GPU 开销。打开它的 Compute 报告，查看 Speed Of Light（相对设备支持的峰值速率的吞吐）、Memory Workload Analysis（内存流量与缓存行为）以及 Occupancy（驻留的 warp）。warp 是一组 GPU 线程；占用率是 SM 支持的驻留 warp 中处于活跃状态的比例。SM（流式多处理器）是调度这些 warp 的硬件单元。</p><figure class="detail-diagram" id="detail-tools-compute-counters">
+<svg viewBox="0 0 600 410" role="img" aria-labelledby="tools-compute-report-title tools-compute-report-desc">
+<title id="tools-compute-report-title">计数器指引下一步实验</title>
+<desc id="tools-compute-report-desc">先看左侧选定的内核计数器，再看右侧的调查方向。箭头表示证据为假设提供依据，而不是证明存在瓶颈。内存与计算吞吐各用其峰值速率；实际占用率用的是支持的驻留 warp 数。这三个百分比相加不等于 100%。</desc>
+<rect x="1" y="1" width="598" height="408" rx="16" fill="#ffffff" stroke="#c9d5dc" stroke-width="1.5"/>
+<g font-family="Arial, sans-serif">
+<line x1="24" y1="91" x2="576" y2="91" stroke="#dce5e9" stroke-width="1"/>
+<text x="24" y="40" font-size="32" text-anchor="start" fill="#24343d" font-weight="700">Nsight Compute</text>
+<text x="24" y="75" font-size="20" text-anchor="start" fill="#52626b" font-weight="400">合成向量加法报告</text>
+<rect x="20" y="100" width="272" height="255" rx="8" fill="#f6f8fa" stroke="#c9d5dc" stroke-width="1.5"/>
+<text x="34" y="131" font-size="22" text-anchor="start" fill="#24343d" font-weight="700">内核计数器</text>
+<text x="34" y="170" font-size="20" text-anchor="start" fill="#24343d" font-weight="400">内存</text>
+<text x="275" y="170" font-size="28" text-anchor="end" fill="#206757" font-weight="700">80%</text>
+<rect x="35" y="182" width="240" height="15" rx="4" fill="#dfe7eb" stroke="none"/>
+<rect x="36" y="183" width="190.4" height="13" rx="3" fill="#206757" stroke="#206757" stroke-width="1.5"/>
+<text x="34" y="239" font-size="20" text-anchor="start" fill="#24343d" font-weight="400">计算</text>
+<text x="275" y="239" font-size="28" text-anchor="end" fill="#245880" font-weight="700">20%</text>
+<rect x="35" y="251" width="240" height="15" rx="4" fill="#dfe7eb" stroke="none"/>
+<rect x="36" y="252" width="47.6" height="13" rx="3" fill="#245880" stroke="#245880" stroke-width="1.5"/>
+<text x="34" y="308" font-size="20" text-anchor="start" fill="#24343d" font-weight="400">占用率</text>
+<text x="275" y="308" font-size="28" text-anchor="end" fill="#86500e" font-weight="700">50%</text>
+<rect x="35" y="320" width="240" height="15" rx="4" fill="#dfe7eb" stroke="none"/>
+<rect x="36" y="321" width="119.0" height="13" rx="3" fill="#86500e" stroke="#86500e" stroke-width="1.5"/>
+<line x1="299" y1="222" x2="330" y2="222" stroke="#245880" stroke-width="2"/>
+<polygon points="330.0,222.0 323.9,225.4 323.9,218.6" fill="#245880"/>
+<rect x="340" y="100" width="240" height="255" rx="8" fill="#eef8f2" stroke="#9ac0ad" stroke-width="1.5"/>
+<text x="355" y="132" font-size="22" text-anchor="start" fill="#24343d" font-weight="700">调查方向</text>
+<text x="355" y="174" font-size="22" text-anchor="start" fill="#24343d" font-weight="400">内存流量</text>
+<text x="355" y="207" font-size="22" text-anchor="start" fill="#24343d" font-weight="400">可能限制该</text>
+<text x="355" y="240" font-size="22" text-anchor="start" fill="#24343d" font-weight="400">内核。请核对</text>
+<text x="355" y="273" font-size="22" text-anchor="start" fill="#24343d" font-weight="400">字节数与</text>
+<text x="355" y="306" font-size="22" text-anchor="start" fill="#24343d" font-weight="400">访问模式。</text>
+<rect x="20" y="365" width="560" height="32" rx="8" fill="#eef5f7"/>
+<text x="300" y="390" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">改动一个控制项 → 用未分析运行检验</text>
+</g>
+</svg>
+<figcaption><strong>把内核报告当作假设的证据来读</strong><p>先看左侧选定的内核计数器，再看右侧的调查方向。箭头表示证据为假设提供依据，而不是证明存在瓶颈。内存与计算吞吐各用其峰值速率；实际占用率用的是支持的驻留 warp 数。这三个百分比相加不等于 100%。</p></figcaption></figure><p>从左侧的计数器读到右侧的调查方向。这份合成报告显示内存吞吐为峰值的 80%、计算吞吐为 20%、实际占用率为 50%。这是三个不同的比率；它们相加不等于 100%。箭头表示这些计数器为假设提供依据。前两项提示：在增加算术并行度之前，先调查内存流量。在断言存在内存瓶颈之前，请先核对实际字节数、访问模式和工作负载规模。单独看占用率无法确定性能：提高它可能完全不改变内存流量。改动一个相关的控制项，然后重复未做性能分析的基准测试来检验该预测。缺少计数器权限意味着证据不可得，而不是计数器为零。请使用实验所支持的单内核采集；绝不要把整个分布式集合通信或在线服务负载当作普通内核实验来重放。</p><div class="table-scroll" tabindex="0" role="region" aria-label="可滚动表格"><table><thead><tr><th scope="col">Compute 选项</th><th scope="col">含义与所选行为</th></tr></thead><tbody><tr><td><code>--target-processes all</code></td><td>包含被启动工作负载所支持的子进程。</td></tr><tr><td><code>--nvtx</code></td><td>启用基于 NVTX 的过滤。</td></tr><tr><td><code>--nvtx-include course_measure/</code></td><td>选择在该 push/pop 区间内启动的内核；结尾的斜杠表示 push/pop 区间。</td></tr><tr><td><code>--kernel-name-base demangled</code></td><td>匹配可读的 C++ 内核名。</td></tr><tr><td><code>--rename-kernels off</code></td><td>保留记录到的内核名，不套用重命名规则。</td></tr><tr><td><code>--kernel-name "regex:PATTERN"</code></td><td>选择在 Systems 中识别出的被测内核。提交 Compute 作业前，请把 <code>COURSE_PROFILE_KERNEL</code> 设为该模式。</td></tr><tr><td><code>--launch-count 1</code></td><td>只收集一次匹配的启动，以降低重放成本。预热应放在所选区间之外。</td></tr><tr><td><code>--set basic</code></td><td>从 basic 采集集开始。</td></tr><tr><td><code>--section SpeedOfLight</code></td><td>添加相对硬件上限的吞吐信息。</td></tr><tr><td><code>--section MemoryWorkloadAnalysis</code></td><td>添加内存流量与缓存证据。</td></tr><tr><td><code>--section Occupancy</code></td><td>添加 warp 驻留与限制资源证据。</td></tr><tr><td><code>--clock-control none</code></td><td>不要求 Compute 锁定 GPU 频率；记录真实的运行条件。</td></tr><tr><td>省略 <code>--force-overwrite</code></td><td>拒绝已存在的报告（默认行为）。</td></tr><tr><td><code>--export</code></td><td>以唯一的作业/作业步/进程前缀保存 <code>.ncu-rep</code> 报告。</td></tr><tr><td><code>--config-file off</code></td><td>本地分布式实验的伴随程序会忽略用户配置文件，以保证选择可复现。</td></tr><tr><td><code>--nvtx-push-pop-scope process</code></td><td>在进程范围内解释伴随程序的 push/pop 区间。</td></tr><tr><td><code>--replay-mode kernel</code></td><td>重放所选内核，以收集所需的计数器组。</td></tr><tr><td><code>--kill no</code></td><td>不因为收集完所选启动就终止应用。</td></tr><tr><td><code>--import</code></td><td>读取已有报告，而不再运行工作负载。</td></tr></tbody></table></div><p>Compute 的 <code>--force-overwrite</code> 是一个不带值的开关。给它加上 <code>false</code> 会让它变成要启动的应用；若要保护已有报告，请省略该开关。</p><p>在 Nsight Compute 中打开 <code>.ncu-rep</code>，或使用 <code>ncu --import REPORT.ncu-rep</code>。采集可能需要多遍，并会改变缓存/设备状态。报告中的内核耗时以及重放期间的应用墙钟时间，都不能替代未做性能分析的基准测试。本课程不会重放分布式集合通信或在线服务；受支持的分布式示例使用一个独立的单进程伴随程序。</p></div><div class="mental-model"><h3>心智模型</h3><p>计数器用于检验关于内核的假设。其性能影响要在单独的一次未分析运行中验证。</p></div></section>
+
+<section class="lesson" id="lesson-4-pytorch-operator-profiling"><h2>4. PyTorch 算子性能分析</h2><div class="lesson-outcome"><h3>目标</h3><p>把框架算子与设备端工作对应起来，同时不让分析器开销进入计时结论。</p></div><div class="how-it-works"><h3>工作原理</h3><p>张量（tensor）保存带形状的数值数据，例如向量或矩阵。算子（operator）对张量执行计算，例如加法或矩阵乘法。</p><p>PyTorch profiler 把框架算子与 CPU 活动、CUDA 工作连接起来。当问题从张量/算子层面出发时使用它：哪个操作启动了工作、哪些形状重要、哪些算子占据了设备活动？Systems 提供更宽的进程时间线；Compute 提供选定内核的计数器。</p><p>对一个 CUDA 操作，沿着 CPU 算子调用找到它提交的 GPU 工作。一个算子可以启动多个内核。同一次采集既可以看作重复事件的汇总，也可以看作保留其顺序的时间线。</p><figure class="detail-diagram" id="detail-tools-pytorch-operator">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 590" style="max-width: 400px; margin-inline: auto" role="img" aria-labelledby="operator-profile-title operator-profile-desc">
+  <title id="operator-profile-title">把算子与 GPU 工作及两种分析视图连接起来</title>
+  <desc id="operator-profile-desc">在这个 CUDA 示例中，一次 CPU 算子调用提交了 GPU 内核。分析器把该调用与这些工作关联起来。可把采集读作汇总总计，也可读作事件时间线；汇总不保留事件顺序。一个算子可能启动多个内核。</desc>
+  <defs>
+    <marker id="operator-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#45627a"/></marker>
+  </defs>
+  <g font-family="Arial, sans-serif" font-size="20" fill="#172b3a" text-anchor="middle">
+    <text x="160" y="30" font-weight="bold">一个 CUDA 算子示例</text>
+    <rect x="15" y="50" width="290" height="66" rx="10" fill="#edf3f7" stroke="#7c9eb5"/>
+    <text x="160" y="90">CPU 算子调用</text>
+    <path d="M160 121 V172" stroke="#45627a" stroke-width="2" marker-end="url(#operator-arrow)"/>
+    <rect x="180" y="131" width="129" height="30" fill="white"/>
+    <text x="242" y="153">提交工作</text>
+    <rect x="15" y="184" width="290" height="94" rx="10" fill="#edf7ef" stroke="#6d9976"/>
+    <text x="160" y="221">GPU 执行</text>
+    <text x="160" y="251">一个或多个内核</text>
+    <text x="160" y="321" font-weight="bold">同一次采集的两种视图</text>
+    <rect x="15" y="344" width="290" height="96" rx="10" fill="#edf3f7" stroke="#7c9eb5"/>
+    <text x="160" y="378" font-weight="bold">汇总</text>
+    <text x="160" y="409">按算子汇总的总量</text>
+    <rect x="15" y="460" width="290" height="110" rx="10" fill="#edf3f7" stroke="#7c9eb5"/>
+    <text x="160" y="494" font-weight="bold">时间线</text>
+    <text x="160" y="524">事件顺序、时长</text>
+    <text x="160" y="549">与重叠</text>
+  </g>
+</svg>
+<figcaption><strong>把算子与 GPU 工作及两种分析视图连接起来</strong><p>在这个 CUDA 示例中，一次 CPU 算子调用提交了 GPU 内核。分析器把该调用与这些工作关联起来。可把采集读作汇总总计，也可读作事件时间线；汇总不保留事件顺序。一个算子可能启动多个内核。</p></figcaption></figure><pre tabindex="0"><code>with torch.profiler.profile(
+    activities=[torch.profiler.ProfilerActivity.CPU,
+                torch.profiler.ProfilerActivity.CUDA],
+    record_shapes=True,
+) as profiler:
+    for _ in range(measured_steps):
+        output = model(inputs)
+        profiler.step()
+print(profiler.key_averages().table(sort_by=&quot;self_cuda_time_total&quot;, row_limit=10))</code></pre><p>这是一段说明性片段：进入上下文之前请先创建输入并完成预热。《GPU 基础》实验 08 提供了完整可运行的程序。</p><div class="table-scroll" tabindex="0" role="region" aria-label="可滚动表格"><table><thead><tr><th scope="col">PyTorch 设置或方法</th><th scope="col">含义</th></tr></thead><tbody><tr><td><code>activities</code></td><td>选择 CPU 算子事件与 CUDA 活动。CUDA 采集需要受支持的 CUDA 运行时。</td></tr><tr><td><code>record_shapes=True</code></td><td>记录输入形状以供算子分析；会增加开销，并可能影响张量的生命周期。</td></tr><tr><td><code>step()</code></td><td>推进分析器的逻辑步，包括任何已配置的调度。</td></tr><tr><td><code>key_averages()</code></td><td>聚合重复的算子事件。聚合会丢失时间线中可见的顺序。</td></tr><tr><td><code>table(sort_by=..., row_limit=10)</code></td><td>对汇总排序并显示十行；self time 列不含嵌套子项的时间。</td></tr><tr><td><code>export_chrome_trace(PATH)</code></td><td>导出轨迹文件，供兼容的时间线查看器使用；请选择一个新的、由作业独占的路径。</td></tr></tbody></table></div><p>实验 08 的常规作业本身就是一次 PyTorch 诊断。它的外部 Systems/Compute 作业会传入 <code>--external-only</code>，以关闭内嵌分析器，避免两个分析器相互争抢。三者都产出诊断证据。做性能对比请使用单独的常规计时实验；聚合后的算子表不是端到端延迟测量。</p></div><div class="mental-model"><h3>心智模型</h3><p>算子汇总解释框架侧工作；时间线保留顺序；两者都不会消除性能分析带来的开销。</p></div></section>
+
+<section class="lesson" id="lesson-5-grafana-and-victoriametrics"><h2>5. Grafana 与 VictoriaMetrics</h2><div class="lesson-outcome"><h3>目标</h3><p>追踪指标从采集到查询的路径，并把基准数值与采样遥测放在一起解读。</p></div><div class="how-it-works"><h3>工作原理</h3><p>Grafana 查询数据源，并把结果组织成面板，例如数值、表格或时间序列图。在这些课程中，已完成的基准汇总与采样的 GPU/节点遥测通过不同路径进入指标数据源。结果 JSON 文件始终是权威的实验记录。Grafana 帮助你比较所选结果，并检查它们所处的条件。</p><p>选择课程与实验的仪表盘、持久化工作区、工作负载规模、GPU 标识以及实验时间区间。请把 small 与 large 当作不同的工作负载。在这个合成示例中，基线与候选都通过了正确性检查，并使用等价的输入；它们的中位时长分别是 8 ms 与 6 ms。候选的时长低 25%：(8 − 6) / 8。重复的未分析运行及其波动，才决定这个差异是否可靠。</p><figure class="detail-diagram" id="detail-tools-dashboard-results">
+<svg viewBox="0 0 600 390" role="img" aria-labelledby="tools-grafana-panels-title tools-grafana-panels-desc">
+<title id="tools-grafana-panels-title">基准汇总与遥测回答的是不同问题</title>
+<desc id="tools-grafana-panels-desc">左侧读所选的基准配对，右侧读采样的 GPU 利用率。合成中位数为 8 ms 与 6 ms，且正确性检查通过。圆点是遥测采样，不是内核时间戳；采样间隔仅为示意。时间选择器只改变遥测区间。新的已验证发布结果会替换所选配对。</desc>
+<rect x="1" y="1" width="598" height="388" rx="16" fill="#ffffff" stroke="#c9d5dc" stroke-width="1.5"/>
+<g font-family="Arial, sans-serif">
+<line x1="24" y1="91" x2="576" y2="91" stroke="#dce5e9" stroke-width="1"/>
+<text x="24" y="40" font-size="32" text-anchor="start" fill="#24343d" font-weight="700">Grafana dashboard</text>
+<text x="24" y="75" font-size="20" text-anchor="start" fill="#52626b" font-weight="400">合成对比 · 同一工作负载</text>
+<text x="152" y="118" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">所选结果</text>
+<text x="449" y="118" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">设备状况</text>
+<rect x="20" y="140" width="128" height="143" rx="8" fill="#eef5fc" stroke="#a3bdd4" stroke-width="1.5"/>
+<rect x="160" y="140" width="128" height="143" rx="8" fill="#eef8f2" stroke="#9ac0ad" stroke-width="1.5"/>
+<text x="84" y="175" font-size="18" text-anchor="middle" fill="#245880" font-weight="700">基线</text>
+<text x="84" y="225" font-size="44" text-anchor="middle" fill="#245880" font-weight="700">8 ms</text>
+<text x="84" y="261" font-size="18" text-anchor="middle" fill="#24343d" font-weight="400">通过</text>
+<text x="224" y="175" font-size="18" text-anchor="middle" fill="#206757" font-weight="700">候选</text>
+<text x="224" y="225" font-size="44" text-anchor="middle" fill="#206757" font-weight="700">6 ms</text>
+<text x="224" y="261" font-size="18" text-anchor="middle" fill="#24343d" font-weight="400">通过</text>
+<text x="154" y="318" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">时长降低 25%</text>
+<rect x="308" y="140" width="272" height="195" rx="8" fill="#f6f8fa" stroke="#c9d5dc" stroke-width="1.5"/>
+<text x="326" y="170" font-size="20" text-anchor="start" fill="#24343d" font-weight="700">利用率 (%)</text>
+<line x1="361" y1="196" x2="361" y2="288" stroke="#52626b" stroke-width="2"/>
+<line x1="361" y1="288" x2="563" y2="288" stroke="#52626b" stroke-width="2"/>
+<text x="351" y="208" font-size="16" text-anchor="end" fill="#52626b" font-weight="400">100</text>
+<text x="351" y="292" font-size="16" text-anchor="end" fill="#52626b" font-weight="400">0</text>
+<polyline points="372,276 408,248 445,207 482,220 520,269 555,279" fill="none" stroke="#206757" stroke-width="2"/>
+<circle cx="372" cy="276" r="4" fill="#206757"/>
+<circle cx="408" cy="248" r="4" fill="#206757"/>
+<circle cx="445" cy="207" r="4" fill="#206757"/>
+<circle cx="482" cy="220" r="4" fill="#206757"/>
+<circle cx="520" cy="269" r="4" fill="#206757"/>
+<circle cx="555" cy="279" r="4" fill="#206757"/>
+<text x="461" y="318" font-size="18" text-anchor="middle" fill="#52626b" font-weight="400">时间 →</text>
+<rect x="20" y="347" width="560" height="30" rx="8" fill="#eef5f7"/>
+<text x="300" y="369" font-size="20" text-anchor="middle" fill="#24343d" font-weight="600">时间选择器改变遥测，不改变结果</text>
+</g>
+</svg>
+<figcaption><strong>把所选基准结果与采样遥测区分开</strong><p>左侧读所选的基准配对，右侧读采样的 GPU 利用率。合成中位数为 8 ms 与 6 ms，且正确性检查通过。圆点是遥测采样，不是内核时间戳；采样间隔仅为示意。时间选择器只改变遥测区间。新的已验证发布结果会替换所选配对。</p></figcaption></figure><p>左侧面板显示所选的已完成配对；两者都通过正确性检查。右侧图表显示按时间采样的 GPU 利用率，靠左的采样更早，靠右的采样更晚。它的圆点是观测值，不是单个内核。把两种视图并排，有助于把结果与设备条件做比较；但这并不能证明其中一方导致了另一方。很短的内核可能在两次采样之间运行，因此一个空白或低利用率的区间不能替代基准计时器或 Systems 轨迹。汇总面板所保留的配对与时间选择器无关；改变区间只改变遥测视图，不会改变基线槽位和候选槽位里放的是哪些结果。只有显式发布一组新的已验证配对时，这些槽位才会变化。共享 GPU 上的活动只是相关关系，除非你能确定是哪个工作负载造成的。</p><p>该部署的采集路径与查询路径各司其职。NVIDIA Data Center GPU Manager（DCGM）与节点导出器暴露采样的 GPU/节点遥测。课程发布器会校验所选的结果 JSON，并通过 Pushgateway 暴露基准 gauge。VMAgent 抓取这些端点，并把采样写入 VictoriaMetrics。Grafana 使用其数据源查询已存储的采样，并把返回的数据展示在面板中。</p><figure class="detail-diagram" id="detail-tools-metrics-paths">
+<svg viewBox="0 0 600 840" role="img" aria-labelledby="tools-metrics-paths-title tools-metrics-paths-desc">
+<title id="tools-metrics-paths-title">指标采集与 Grafana 查询走的是两条路径</title>
+<desc id="tools-metrics-paths-desc">在采集路径中，发布器校验所选结果 JSON，并把基准 gauge 推送到 Pushgateway。VMAgent 同时抓取 Pushgateway 与 GPU/节点导出器，然后把它们的数据采样写入 VictoriaMetrics。蓝色箭头跟随采样；两次抓取都由 VMAgent 发起。在查询路径中，Grafana 通过其 Prometheus 数据源，经查询 API 查询同一份 VictoriaMetrics 存储。绿色箭头区分查询请求与返回数据，返回的数据由 Grafana 展示在面板中。</desc>
+<defs>
+<marker id="metrics-paths-blue-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#245880"/></marker>
+<marker id="metrics-paths-green-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#206757"/></marker>
+</defs>
+<rect x="1" y="1" width="598" height="838" rx="16" fill="#ffffff" stroke="#c9d5dc" stroke-width="1.5"/>
+<g font-family="Arial, sans-serif">
+<text x="24" y="40" font-size="32" fill="#24343d" font-weight="700">从指标到面板</text>
+<text x="24" y="75" font-size="20" fill="#52626b">采集写入存储；查询读取存储</text>
+<line x1="24" y1="95" x2="576" y2="95" stroke="#dce5e9"/>
+
+<text x="24" y="132" font-size="22" fill="#245880" font-weight="700">1  采集 · 采样进入存储</text>
+<rect x="24" y="166" width="146" height="76" rx="8" fill="#f6f8fa" stroke="#a3bdd4" stroke-width="1.5"/>
+<text x="97" y="198" font-size="22" text-anchor="middle" fill="#24343d" font-weight="700">Result JSON</text>
+<text x="97" y="224" font-size="18" text-anchor="middle" fill="#52626b">所选运行</text>
+<rect x="227" y="166" width="146" height="76" rx="8" fill="#eef5fc" stroke="#a3bdd4" stroke-width="1.5"/>
+<text x="300" y="198" font-size="22" text-anchor="middle" fill="#245880" font-weight="700">发布器</text>
+<text x="300" y="224" font-size="18" text-anchor="middle" fill="#52626b">校验 JSON</text>
+<rect x="430" y="166" width="146" height="76" rx="8" fill="#eef5fc" stroke="#a3bdd4" stroke-width="1.5"/>
+<text x="503" y="198" font-size="20" text-anchor="middle" fill="#245880" font-weight="700">Pushgateway</text>
+<text x="503" y="224" font-size="18" text-anchor="middle" fill="#52626b">结果 gauge</text>
+<path d="M 176 210 H 218" fill="none" stroke="#245880" stroke-width="2" marker-end="url(#metrics-paths-blue-arrow)"/>
+<text x="198" y="193" font-size="17" text-anchor="middle" fill="#245880">读取</text>
+<path d="M 379 210 H 421" fill="none" stroke="#245880" stroke-width="2" marker-end="url(#metrics-paths-blue-arrow)"/>
+<text x="400" y="193" font-size="17" text-anchor="middle" fill="#245880">推送</text>
+
+<rect x="24" y="314" width="214" height="82" rx="8" fill="#eef5fc" stroke="#a3bdd4" stroke-width="1.5"/>
+<text x="131" y="347" font-size="22" text-anchor="middle" fill="#245880" font-weight="700">GPU / 节点</text>
+<text x="131" y="377" font-size="22" text-anchor="middle" fill="#245880" font-weight="700">导出器</text>
+<rect x="362" y="314" width="214" height="82" rx="8" fill="#eef5fc" stroke="#a3bdd4" stroke-width="1.5"/>
+<text x="469" y="347" font-size="24" text-anchor="middle" fill="#245880" font-weight="700">VMAgent</text>
+<text x="469" y="376" font-size="18" text-anchor="middle" fill="#52626b">采集两个来源</text>
+<path d="M 503 248 V 276 H 469 V 305" fill="none" stroke="#245880" stroke-width="2" marker-end="url(#metrics-paths-blue-arrow)"/>
+<text x="449" y="284" font-size="20" text-anchor="end" fill="#245880">抓取</text>
+<path d="M 244 361 H 353" fill="none" stroke="#245880" stroke-width="2" marker-end="url(#metrics-paths-blue-arrow)"/>
+<text x="299" y="345" font-size="20" text-anchor="middle" fill="#245880">抓取</text>
+
+<text x="24" y="446" font-size="20" fill="#52626b">箭头跟随采样。</text>
+<text x="24" y="474" font-size="20" fill="#52626b">两次抓取均由</text>
+<text x="24" y="502" font-size="20" fill="#52626b">VMAgent 发起。</text>
+<path d="M 469 402 V 445" fill="none" stroke="#245880" stroke-width="2" marker-end="url(#metrics-paths-blue-arrow)"/>
+<text x="489" y="430" font-size="20" fill="#245880">写入</text>
+<rect x="362" y="454" width="214" height="70" rx="8" fill="#fff7e7" stroke="#c3a16c" stroke-width="1.5"/>
+<text x="469" y="483" font-size="22" text-anchor="middle" fill="#86500e" font-weight="700">VictoriaMetrics</text>
+<text x="469" y="509" font-size="18" text-anchor="middle" fill="#52626b">存储指标采样</text>
+
+<line x1="24" y1="548" x2="576" y2="548" stroke="#dce5e9"/>
+<text x="24" y="582" font-size="22" fill="#206757" font-weight="700">2  查询 · 读取已存储的采样</text>
+<rect x="24" y="607" width="242" height="171" rx="8" fill="#eef8f2" stroke="#9ac0ad" stroke-width="1.5"/>
+<text x="145" y="638" font-size="24" text-anchor="middle" fill="#206757" font-weight="700">Grafana</text>
+<rect x="38" y="651" width="214" height="48" rx="8" fill="#ffffff" stroke="#9ac0ad"/>
+<text x="145" y="681" font-size="18" text-anchor="middle" fill="#206757">Prometheus 数据源</text>
+<path d="M 145 702 V 717" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#metrics-paths-green-arrow)"/>
+<rect x="38" y="725" width="214" height="39" rx="8" fill="#ffffff" stroke="#9ac0ad"/>
+<text x="145" y="752" font-size="22" text-anchor="middle" fill="#206757" font-weight="700">面板</text>
+<rect x="362" y="634" width="214" height="115" rx="8" fill="#fff7e7" stroke="#c3a16c" stroke-width="1.5"/>
+<text x="469" y="664" font-size="22" text-anchor="middle" fill="#86500e" font-weight="700">VictoriaMetrics</text>
+<text x="469" y="693" font-size="22" text-anchor="middle" fill="#86500e" font-weight="700">Query API</text>
+<text x="469" y="728" font-size="18" text-anchor="middle" fill="#52626b">与上方同一存储</text>
+<path d="M 272 661 H 353" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#metrics-paths-green-arrow)"/>
+<text x="313" y="648" font-size="18" text-anchor="middle" fill="#206757">查询</text>
+<path d="M 356 694 H 275" fill="none" stroke="#206757" stroke-width="2" marker-end="url(#metrics-paths-green-arrow)"/>
+<text x="313" y="720" font-size="18" text-anchor="middle" fill="#206757">数据</text>
+
+<rect x="20" y="794" width="560" height="34" rx="8" fill="#eef5f7"/>
+<text x="300" y="818" font-size="20" text-anchor="middle" fill="#24343d" font-weight="600">VMAgent 采集 · Grafana 查询并展示</text>
+</g>
+</svg>
+<figcaption><strong>先把指标采集进存储，再查询出来做面板</strong><p>在采集路径中，发布器校验所选结果 JSON，并把基准 gauge 推送到 Pushgateway。VMAgent 同时抓取 Pushgateway 与 GPU/节点导出器，然后把它们的数据采样写入 VictoriaMetrics。蓝色箭头跟随采样；两次抓取都由 VMAgent 发起。在查询路径中，Grafana 通过其 Prometheus 数据源，经查询 API 查询同一份 VictoriaMetrics 存储。绿色箭头区分查询请求与返回数据，返回的数据由 Grafana 展示在面板中。</p></figcaption></figure><p>在采集路径中，蓝色箭头跟随采样；两次抓取都由 VMAgent 发起。在查询路径中，绿色箭头区分查询请求与返回的数据。两个 VictoriaMetrics 方框指的是同一套存储系统。Grafana 自身不会抓取 GPU，也不会自己收集这些结果。</p><p>现有的 Grafana 数据源使用 Prometheus 类型，并指向 VictoriaMetrics 兼容 Prometheus 的 API。仪表盘中符号化的 <code>course-soperator-metrics</code> 数据源会在导入时映射到被发现的数据源。请把其后端 URL 与凭据保存在部署的受保护配置中。发现与设置由共享的《实验指南》负责；本课时不会安装或修改基础设施。</p><p>在 Grafana Explore 中，选择该数据源，选定确切的工作区与工作负载，然后查询一条已发布的结果：</p><pre tabindex="0"><code>course_lab_resident_duration_seconds{
+  course=&quot;gpu-fundamentals&quot;, lab=&quot;01_cpu_gpu_crossover&quot;,
+  workspace=&quot;YOUR_WORKSPACE&quot;, profile=&quot;small&quot;, slot=&quot;baseline&quot;
+} @ now()</code></pre><p><code>profile</code> 是既有的、已存储的工作负载标签；可运行的命令行选项是 <code>--workload</code>。结果 schema 与指标标签保持不变。<code>slot</code> 选择显式发布的基线或候选，而不是最近完成的那个作业。当一个实验包含多种张量规模时，请检查 <code>case</code> 标签。时长 gauge 以秒为单位，即使源 JSON 报告的是毫秒。</p><p>对于采样的利用率，请在课程仪表盘中使用发现的 GPU 标签名称以及确切的 worker/GPU 标识：</p><pre tabindex="0"><code>DCGM_FI_DEV_GPU_UTIL{Hostname=&quot;YOUR_WORKER&quot;,gpu=&quot;0&quot;}</code></pre><p>该指标是百分比。选择实验的 UTC 起止区间，检查抓取分辨率，并确认是哪个工作负载占用了该设备。缺失的采样意味着未知，而不是零。仅仅连上数据源，并不能证明正确的导出器、作业、标签或结果代次已经进入存储。</p></div><div class="mental-model"><h3>心智模型</h3><p>导出器与发布器产生观测值；VMAgent 转发它们，VictoriaMetrics 存储它们，Grafana 查询它们。</p></div></section>
+
+<section id="next-steps"><h2>下一步去哪里</h2><div><ul class="next-steps-list"><li><h3>打牢张量与 GPU 基础</h3><p>继续学习《面向 GPU 性能工程的 PyTorch》，用精炼的可视化内容打牢张量运算基础，然后是《GPU 基础》与《GPU 性能优化》。用课程切换器沿着这条路线走，并在实践中回头查阅本工具参考。</p></li><li><h3>把参考用起来</h3><p>在《GPU 基础》或后续实战课程中，读实验的原生批处理作业，记录其工作负载，并解读相应的 Systems、Compute 或 PyTorch 视图。单一的软件准备命令及其完成摘要请参见<a target="_blank" rel="noopener noreferrer" href="https://nebius.github.io/nebius-ps-services/courses/lab-guide.html#lab-preparation">实验准备</a>。收集证据时，请遵循指南中相互独立的性能分析检查与发布检查。</p></li><li><h3>研究采集细节</h3><p>官方参考文档介绍了更多跟踪域、重放模式与数据源查询。只有当某个选项能回答正在调查的问题时才加上它，并记录其开销。</p></li></ul></div></section>
+
+<section id="guide-glossary"><h2>术语表</h2><dl><dt>Capture（采集）</dt><dd>对应用活动或硬件计数器的一次诊断性记录。</dd><dt>Counter（计数器）</dt><dd>对工作量或活动的硬件测量，例如传输的字节数或执行的指令数。</dd><dt>CUDA</dt><dd>NVIDIA 的并行编程平台，以及用于提交 GPU 工作的软件接口。</dd><dt>CUDA event（CUDA 事件）</dt><dd>CUDA 流中的标记，用于跟踪完成情况、为有依赖的工作排序，或在启用计时时测量设备端流逝时间。</dd><dt>Datasource（数据源）</dt><dd>Grafana 为查询后端而配置的连接。</dd><dt>DCGM</dt><dd>NVIDIA Data Center GPU Manager；提供 GPU 健康状态与采样遥测能力。</dd><dt>Grafana</dt><dd>查询数据源并在面板中展示结果的可视化应用。</dd><dt>Kernel（内核）</dt><dd>被启动、由 GPU 线程执行的函数。</dd><dt>Marker（标记）</dt><dd>标识应用执行中某一瞬间的注解。</dd><dt>Measurement region（测量区间）</dt><dd>被选来观察的应用阶段，通常用 NVTX 区间命名。</dd><dt>Nsight Compute</dt><dd>NVIDIA 的性能分析器，面向选定 GPU 内核、硬件计数器与基于重放的分析。</dd><dt>Nsight Systems</dt><dd>NVIDIA 的时间线分析器，面向主机端活动、GPU 工作、传输及其相互关系。</dd><dt>NVTX</dt><dd>NVIDIA Tools Extension Library；用于命名标记与区间的注解 API，它本身不会同步 GPU 工作。</dd><dt>Occupancy（占用率）</dt><dd>每个流式多处理器上驻留的 warp 数相对其支持上限的比例；单看占用率不能确定性能。</dd><dt>Operator（算子）</dt><dd>框架对张量的操作，可能调用 CPU 工作以及一个或多个 GPU 内核。</dd><dt>Pushgateway</dt><dd>课程发布器借以暴露已验证基准 gauge、供抓取的服务。</dd><dt>PyTorch profiler</dt><dd>把算子与 CPU 活动、CUDA 工作关联起来的框架分析器。</dd><dt>Range（区间）</dt><dd>跨越一段具名应用过程的注解；其主机端时长不一定等于 GPU 执行时间。</dd><dt>Replay（重放）</dt><dd>分析器为收集计数器组而进行的重复执行。</dd><dt>SM</dt><dd>流式多处理器；调度 warp 并提供执行与存储资源的 GPU 硬件单元。</dd><dt>Telemetry（遥测）</dt><dd>对设备或节点状况的采样观测；采样可能漏掉短暂活动，也不能替代工作负载计时。</dd><dt>VictoriaMetrics</dt><dd>这些课程仪表盘使用的指标存储与查询后端。</dd><dt>VMAgent</dt><dd>抓取指标端点并把采样转发到指标存储的代理。</dd><dt>Warp</dt><dd>本课程涵盖的 GPU 上由 32 个 CUDA 线程组成的组，指令作用于其中参与的线程通道。</dd><dt>Workload（工作负载）</dt><dd>为一次运行所选的问题规模与输入配置。</dd></dl></section>
+
+<section id="official-references"><h2>官方参考</h2><ol><li id="reference-1"><a target="_blank" rel="noopener noreferrer" href="https://slurm.schedmd.com/sbatch.html">Slurm sbatch</a></li><li id="reference-2"><a target="_blank" rel="noopener noreferrer" href="https://slurm.schedmd.com/srun.html">Slurm srun</a></li><li id="reference-3"><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/nsight-systems/UserGuide/index.html">Nsight Systems 用户指南</a></li><li id="reference-4"><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/nsight-compute/NsightComputeCli/index.html">Nsight Compute CLI</a></li><li id="reference-5"><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html">Nsight Compute 分析指南</a></li><li id="reference-6"><a target="_blank" rel="noopener noreferrer" href="https://nvidia.github.io/NVTX/">NVIDIA NVTX</a></li><li id="reference-7"><a target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/tutorials/beginner/profiler.html">PyTorch profiler</a></li><li id="reference-8"><a target="_blank" rel="noopener noreferrer" href="https://grafana.com/docs/grafana/latest/datasources/prometheus/">Grafana Prometheus 数据源</a></li><li id="reference-9"><a target="_blank" rel="noopener noreferrer" href="https://docs.victoriametrics.com/victoriametrics/integrations/grafana/">VictoriaMetrics Grafana 集成</a></li><li id="reference-10"><a target="_blank" rel="noopener noreferrer" href="https://docs.victoriametrics.com/victoriametrics/vmagent/">VMAgent 采集与转发</a></li></ol></section>
+
+<footer class="license-footer">
+<small>© 2026 Nebius B.V. 免费提供，用于学习与教育。
+依据 <a href="#license">Apache License 2.0</a> 授权。<br>
+第三方材料保留其各自的许可。</small>
+<details id="license"><summary>许可与声明（Apache License 2.0 原文）</summary>
+<pre class="license-text" tabindex="0">                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</pre>
+</details>
+</footer></main></div></body>
+
+</html>
