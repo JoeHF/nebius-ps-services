@@ -1,0 +1,57 @@
+{
+  "correctness": {
+    "read_only": true,
+    "single_full_gpu": true
+  },
+  "environment": {
+    "compute_capability": "8.9",
+    "cuda_version": "13.2",
+    "gpu_family": "NVIDIA RTX 4090",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_gib": 47.4,
+    "torch_version": "2.14.0+cu132"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798105238.1102772,
+    "instrumented": false,
+    "parameters": {
+      "implementation_sha256": "35b862fd4f90483444d99867009806ed10160e8a947e0e7db37c625350767943",
+      "iterations": 20,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 5,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798105236.6198852
+  },
+  "lab_id": "12_read_only_health",
+  "measurements": {
+    "configuration_changed": false,
+    "dcgm_health": "run the documented read-only cluster procedure when DCGM access is available",
+    "sharing_evidence": {
+      "full_or_mig": "MIG mode unavailable or unrecognized",
+      "mps": "not inferable from a non-intervening per-process query",
+      "time_slicing": "scheduler policy evidence required"
+    },
+    "snapshot": {
+      "clocks.sm": "210",
+      "clocks_throttle_reasons.active": "0x0000000000000001",
+      "compute_mode": "Default",
+      "driver_version": "580.105.08",
+      "ecc.errors.uncorrected.volatile.total": "[N/A]",
+      "mig.mode.current": "[N/A]",
+      "name": "NVIDIA GeForce RTX 4090",
+      "power.draw": "19.00",
+      "pstate": "P8",
+      "retired_pages.pending": "[N/A]",
+      "temperature.gpu": "27"
+    },
+    "xid_history": "requires a separately authorized, sanitized system-event source"
+  },
+  "profile": "small",
+  "run_id": "74c324a1ed51",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}
