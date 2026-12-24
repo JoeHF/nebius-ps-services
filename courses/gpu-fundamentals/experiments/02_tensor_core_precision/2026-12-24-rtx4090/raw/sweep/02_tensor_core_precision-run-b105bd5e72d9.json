@@ -1,0 +1,79 @@
+{
+  "correctness": {
+    "finite_outputs_within_teaching_tolerance": true
+  },
+  "environment": {
+    "compute_capability": "8.9",
+    "cuda_version": "13.2",
+    "gpu_family": "NVIDIA RTX 4090",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_gib": 47.4,
+    "torch_version": "2.14.0+cu132"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798099022.0029519,
+    "instrumented": false,
+    "parameters": {
+      "implementation_sha256": "931955116032fc7f80b5a57aa8ec00cc9ee0ec4fb388fd8d9df5e1d66c6db55d",
+      "iterations": 20,
+      "matrix_size": 6144,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 5,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798099019.6432211
+  },
+  "lab_id": "02_tensor_core_precision",
+  "measurements": {
+    "matrix_size": 6144,
+    "modes": [
+      {
+        "achieved_tflops": 53.27,
+        "mode": "fp32_highest",
+        "relative_l2_error": 0.0,
+        "timing": {
+          "median_ms": 8.7081,
+          "min_ms": 8.0914,
+          "p90_ms": 8.8012
+        }
+      },
+      {
+        "achieved_tflops": 87.26,
+        "mode": "tf32_high",
+        "relative_l2_error": 0.0002943,
+        "timing": {
+          "median_ms": 5.3155,
+          "min_ms": 5.3124,
+          "p90_ms": 5.3197
+        }
+      },
+      {
+        "achieved_tflops": 167.8,
+        "mode": "bf16",
+        "relative_l2_error": 0.0031075,
+        "timing": {
+          "median_ms": 2.7644,
+          "min_ms": 2.7543,
+          "p90_ms": 2.7771
+        }
+      },
+      {
+        "achieved_tflops": 166.42,
+        "mode": "fp16",
+        "relative_l2_error": 0.0004153,
+        "timing": {
+          "median_ms": 2.7873,
+          "min_ms": 2.7144,
+          "p90_ms": 2.7914
+        }
+      }
+    ]
+  },
+  "profile": "small",
+  "run_id": "b105bd5e72d9",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}
