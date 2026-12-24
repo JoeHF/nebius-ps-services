@@ -8,6 +8,7 @@
 | `gpu-performance-tools.zh.html` | GPU Performance Tools | <https://nebius.github.io/nebius-ps-services/courses/gpu-performance-tools/index.html> |
 | `lab-guide.zh.html` | Lab Guide | <https://nebius.github.io/nebius-ps-services/courses/lab-guide.html> |
 | `gpu-fundamentals.zh.html` | GPU Fundamentals | <https://nebius.github.io/nebius-ps-services/courses/gpu-fundamentals/index.html> |
+| `gpu-optimizations.zh.html` | GPU Performance Optimization | <https://nebius.github.io/nebius-ps-services/courses/gpu-optimizations/index.html> |
 
 ## 说明
 
