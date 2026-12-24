@@ -58,7 +58,7 @@ baseline 和补充实验整体一致；large GEMM 从 baseline 的约 `161.7` �
 ### 向量加法 kernel：memory-bound
 
 - 算术强度只有 `0.1667 FLOP/byte`。
-- 实测有效带宽约 `840–858 GiB/s`，已经靠近显存带宽上限。
+- 实测有效带宽约 `840–858 GiB/s`，已经接近显存带宽方向的上限；这里的 858 GiB/s 是 Lab 05 最大 workload 的实测值，可作为带宽上限的实测估计，但不是经过证明的绝对峰值。
 - 因此它主要受 HBM 字节流量限制。
 
 对这个 kernel：
@@ -69,7 +69,7 @@ baseline 和补充实验整体一致；large GEMM 从 baseline 的约 `161.7` �
 ### BF16 GEMM：compute-bound
 
 - 矩阵乘的算术强度远高于向量加法：2048 约 `683 FLOP/byte`，8192 约 `2731 FLOP/byte`（按 `2N³` 计算量和 `6N²` 字节估算）。
-- 实测 large GEMM 约 `164.5 TFLOP/s`，已经接近 Lab 02 中这张卡的 BF16 实测计算上限。
+- 实测 large GEMM 约 `164.5 TFLOP/s`，已经接近本实验和 Lab 02 中这张卡的 BF16 实测可持续算力；它同样是实测估计，不是厂商理论峰值。
 - 因此它主要受 Tensor Core 计算能力限制。
 
 对 GEMM：
@@ -77,7 +77,7 @@ baseline 和补充实验整体一致；large GEMM 从 baseline 的约 `161.7` �
 - 单纯减少显存流量通常不是主要优化方向；
 - 提高 Tensor Core 利用率、选择合适精度/算法、减少启动和尾部空闲更重要。
 
-按本实验 large 的实测值估算（`164.53 TFLOP/s` 与 `857.57 GiB/s`），roofline 的 ridge point 约为：
+按本实验 large 的实测值估算（`164.53 TFLOP/s` 与 `857.57 GiB/s`），roofline 的 empirical ridge point 约为：
 
 \[
 164.53\text{ TFLOP/s} \div 857.57\text{ GiB/s}
@@ -86,9 +86,11 @@ baseline 和补充实验整体一致；large GEMM 从 baseline 的约 `161.7` �
 
 向量加法的 `0.1667 FLOP/byte` 远在 ridge point 左侧，GEMM 的算术强度远在右侧。两者对应 roofline 的不同区域，不能只比较绝对耗时。
 
+需要强调：这里的 `179 FLOP/byte` 是 **empirical ridge estimate**。`large` 是 Lab 05 的最大测试 workload，但不是经过证明的绝对带宽/算力峰值；更大的矩阵、不同的 kernel 实现或厂商理论峰值都可能给出更高的上限，从而改变 ridge 的具体数值。使用这个估计是为了判断两个 workload 的相对瓶颈；只要带宽侧和算力侧仍相差数量级，向量加法属于 memory-bound、GEMM 属于 compute-bound 的结论不变。
+
 ### small 与 large 的差异
 
-- small 向量 kernel 的带宽和 large 接近，说明它已经接近带宽 roof。
+- small 向量 kernel 的带宽和 large 接近，说明它在本次测量中也接近该带宽 roof；这同样不是对硬件绝对峰值的证明。
 - small GEMM 只有约 `139.8 TFLOP/s`，低于 large 的 `164.5 TFLOP/s`，因为 2048 矩阵较小、kernel 更短，启动和尾部开销占比更高；它仍属于 compute-oriented workload，但 measured point 低于 large 的 compute roof。
 
 ## 复现命令
