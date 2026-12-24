@@ -1,0 +1,4 @@
+workload,seed,bandwidth_gib_s,bandwidth_ms,gemm_tflops,gemm_ms,run_id
+large,17,857.57,1.6681,161.74,6.7982,2868d7b48349
+large,17,857.62,1.668,161.68,6.8004,59aa9f7d2e2d
+small,17,839.9,0.2129,140.24,0.1225,d379c5f3a94d

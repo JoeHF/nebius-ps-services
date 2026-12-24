@@ -1,0 +1,47 @@
+{
+  "correctness": {
+    "allclose": true
+  },
+  "environment": {
+    "compute_capability": "8.9",
+    "cuda_version": "13.2",
+    "gpu_family": "NVIDIA RTX 4090",
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "memory_gib": 47.4,
+    "torch_version": "2.14.0+cu132"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798099287.5403368,
+    "instrumented": false,
+    "parameters": {
+      "implementation_sha256": "3223677c0bbd200c3bb0986d05642b8a176351851dccab64a4108077263d1457",
+      "iterations": 20,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 5,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798099285.7800982
+  },
+  "lab_id": "07_async_streams",
+  "measurements": {
+    "host_enqueue_median_ms": 0.0186,
+    "independent_streams_device": {
+      "median_ms": 0.0645,
+      "min_ms": 0.0625,
+      "p90_ms": 0.0676
+    },
+    "matrix_width": 1024,
+    "sequential_device": {
+      "median_ms": 0.043,
+      "min_ms": 0.042,
+      "p90_ms": 0.044
+    }
+  },
+  "profile": "small",
+  "run_id": "676044e989c8",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}

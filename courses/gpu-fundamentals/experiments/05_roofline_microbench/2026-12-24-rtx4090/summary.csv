@@ -1,0 +1,3 @@
+workload,runs,bandwidth_gib_s,bandwidth_ms,gemm_tflops,gemm_ms
+large,3,857.57,1.6681,164.53,6.6826
+small,3,839.5,0.213,139.79,0.1229

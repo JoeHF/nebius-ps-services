@@ -1,0 +1,5 @@
+matrix_size,seed,mode,median_ms,achieved_tflops,relative_l2_error
+8192,17,fp32_highest,20.2737,54.23,0.0
+8192,17,tf32_high,12.7999,85.9,0.0002948
+8192,17,bf16,6.7953,161.8,0.0031059
+8192,17,fp16,7.0031,157.0,0.0003595

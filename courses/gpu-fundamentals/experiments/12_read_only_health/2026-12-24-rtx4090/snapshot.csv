@@ -1,0 +1,18 @@
+field,value
+clocks.sm,210
+clocks_throttle_reasons.active,0x0000000000000001
+compute_mode,Default
+driver_version,580.105.08
+ecc.errors.uncorrected.volatile.total,[N/A]
+mig.mode.current,[N/A]
+name,NVIDIA GeForce RTX 4090
+power.draw,19.00
+pstate,P8
+retired_pages.pending,[N/A]
+temperature.gpu,27
+correctness.single_full_gpu,true
+correctness.read_only,true
+configuration_changed,false
+environment.gpu_family,NVIDIA RTX 4090
+environment.cuda_version,13.2
+environment.torch_version,2.14.0+cu132
