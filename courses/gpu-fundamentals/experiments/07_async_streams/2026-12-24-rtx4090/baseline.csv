@@ -1,0 +1,5 @@
+workload,matrix_width,seed,sequential_median_ms,independent_median_ms,independent_over_sequential,host_enqueue_median_ms,run_id
+large,4096,17,1.791,1.794,1.002,0.02,0a91d60f5ca0
+small,1024,17,0.0428,0.0623,1.456,0.0174,65a75a91b7ad
+small,1024,17,0.043,0.0645,1.5,0.0186,676044e989c8
+small,1024,17,0.0428,0.064,1.495,0.0179,b76b2a155b2c
