@@ -7,8 +7,6 @@ provenance, and capture hooks with ``torch_npu`` equivalents.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import random
 import re
 import sys
@@ -21,6 +19,9 @@ from typing import Any, Callable
 _ORIGINAL_LABS = Path(__file__).resolve().parent.parent / "labs"
 if str(_ORIGINAL_LABS) not in sys.path:
     sys.path.insert(0, str(_ORIGINAL_LABS))
+_GPU_OPTIMIZATIONS = Path(__file__).resolve().parent.parent
+if str(_GPU_OPTIMIZATIONS) not in sys.path:
+    sys.path.insert(0, str(_GPU_OPTIMIZATIONS))
 
 from common import (  # noqa: E402
     add_common_args,
@@ -33,7 +34,7 @@ from common import (  # noqa: E402
     validate_common_args,
     write_json_exclusive,
 )
-from course_evidence import atomic_result, enrich_result  # noqa: E402
+from labs_shared.provenance import write_result as _shared_write_result  # noqa: E402
 
 __all__ = [
     "add_common_args",
@@ -159,40 +160,13 @@ def write_result(
     measurements: dict[str, Any],
     correctness: dict[str, Any],
 ) -> Path:
-    """Write a result using the original schema and Ascend source provenance."""
+    """Write a result using the shared source-provenance contract."""
 
-    failed_checks = sorted(key for key, value in correctness.items() if value is False)
-    if failed_checks:
-        raise SystemExit("Failed correctness checks: " + ", ".join(failed_checks))
-    run_id = resolve_run_id(getattr(args, "run_id", None))
-    target = args.output_dir / f"{lab_id}-run-{run_id}.json"
-    payload = {
-        "schema": "gpu-course-result/v1",
-        "lab_id": lab_id,
-        "profile": args.workload,
-        "run_id": run_id,
-        "seed": args.seed,
-        "environment": environment,
-        "measurements": measurements,
-        "correctness": correctness,
-    }
-    enriched = enrich_result(payload)
-
-    # enrich_result discovers helpers relative to the CUDA lab directory.
-    # Replace that hash with one over the Ascend lab directory.
-    code = Path(__file__).resolve().parent
-    source = code / f"{lab_id}.py"
-    parameters = enriched.setdefault("experiment", {}).setdefault("parameters", {})
-    if source.is_file():
-        helpers = sorted(p for p in code.glob("*.py") if not p.name[0].isdigit())
-        digest = hashlib.sha256()
-        for path in [source, *helpers]:
-            digest.update(path.name.encode())
-            digest.update(path.read_bytes())
-        parameters["implementation_sha256"] = digest.hexdigest()
-    else:
-        parameters.pop("implementation_sha256", None)
-
-    document = json.dumps(enriched, indent=2, sort_keys=True) + "\n"
-    atomic_result(target, document)
-    return target
+    return _shared_write_result(
+        args,
+        lab_id=lab_id,
+        backend="npu",
+        environment=environment,
+        measurements=measurements,
+        correctness=correctness,
+    )

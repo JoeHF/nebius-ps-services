@@ -19,6 +19,10 @@ The current shared cores are:
 They use only the operations defined by `Backend` and the original
 backend-neutral helpers from `labs/common.py`.
 
+`provenance.py` writes results and fingerprints the entry point, accelerator
+backend, backend-neutral helpers, shared Backend contract, and the matching
+shared lab core for both CUDA and Ascend.
+
 The CUDA and Ascend backends still provide their own device validation,
 seeding, synchronization, event timing, result provenance, and accelerator
 environment fields. This keeps platform-specific code out of the experiment

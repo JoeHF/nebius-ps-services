@@ -57,13 +57,100 @@ def test_scalar_equivalence_rejects_invalid_sums(lab, side, fault):
         }
         after = "worker"
     namespace["math"] = math
-    segment = acceptance_segment(f"gpu-optimizations/labs/{lab}.py", after, "target")
+    source = (
+        "gpu-optimizations/labs_shared/lab02_sync_trap.py"
+        if lab == "02_sync_trap"
+        else f"gpu-optimizations/labs/{lab}.py"
+    )
+    segment = acceptance_segment(source, after, "target")
     if fault is None:
         exec(segment, namespace)
         assert namespace["correct"] is True
     else:
         with pytest.raises(SystemExit, match="different"):
             exec(segment, namespace)
+
+
+class _ScalarTensor:
+    def __init__(self, value: float):
+        self.value = value
+
+    def square(self):
+        return _ScalarTensor(self.value * self.value)
+
+    def mean(self):
+        return _ScalarTensor(self.value)
+
+    def sum(self):
+        return _ScalarTensor(self.value)
+
+    def item(self):
+        return self.value
+
+
+class _ScalarTorch:
+    def randn(self, *args, **kwargs):
+        return _ScalarTensor(1.0)
+
+    def stack(self, values):
+        return _ScalarTensor(sum(value.item() for value in values))
+
+
+class _RecordingSyncBackend:
+    def __init__(self, name: str):
+        self.name = name
+        self.device = name
+        self.records = []
+
+    def load_torch(self):
+        return _ScalarTorch()
+
+    def require_environment(self, torch):
+        return {"backend": self.name}
+
+    def seed_everything(self, torch, seed):
+        return None
+
+    def synchronize(self, torch):
+        return None
+
+    def write_result(self, args, **kwargs):
+        self.records.append(kwargs)
+        return args.output_dir / "result.json"
+
+
+@pytest.mark.parametrize(
+    "platform,entrypoint",
+    [
+        ("cuda", "gpu-optimizations/labs/02_sync_trap.py"),
+        ("npu", "gpu-optimizations/labs_ascend/02_sync_trap.py"),
+    ],
+)
+def test_sync_trap_entrypoints_accept_injected_backend(
+    monkeypatch, tmp_path, platform, entrypoint
+):
+    backend = _RecordingSyncBackend(platform)
+    with load_lab(entrypoint) as lab:
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "lab",
+                "--workload",
+                "small",
+                "--steps",
+                "2",
+                "--warmup",
+                "1",
+                "--iterations",
+                "1",
+                "--output-dir",
+                str(tmp_path),
+            ],
+        )
+        lab.main(backend)
+    assert backend.records[0]["correctness"] == {"equivalent_sum": True}
+    assert backend.records[0]["measurements"]["steps"] == 2
 
 
 @pytest.mark.parametrize("parameter_index", [0, 1])

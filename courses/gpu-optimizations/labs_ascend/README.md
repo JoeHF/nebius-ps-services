@@ -72,18 +72,16 @@ python -B 14_profiler_bottlenecks.py \
 Supported cases are `sync`, `launch`, `memory`, and `compute`; each can use
 `baseline` or `optimized`.
 
-The `optimized` launch and memory cases use `torch.compile`. On this Ascend
-image the default `inductor` path requires `triton`, and the `npu` backend
-requires `torchair`; if neither is installed, the backend falls back to
-`aot_eager`. Override it with:
+The `optimized` launch and memory cases use `torch.compile`. The Ascend
+backend always defaults to `aot_eager`; it does not auto-detect `triton` or
+`torchair`. Override the backend explicitly with:
 
 ```bash
 COURSE_ASCEND_COMPILE_BACKEND=npu python -B 14_profiler_bottlenecks.py ...
 ```
 
-If the backend is the default `aot_eager`, the compiled path may not perform
-the same operator fusion as the CUDA/Inductor path; the result records
-`compile_backend` so this is visible.
+`aot_eager` does not guarantee operator fusion; the result records
+`compile_backend` so the selected path is visible.
 
 ## Reuse boundary
 
@@ -100,7 +98,8 @@ platform-specific pieces are split between:
 - `require_course_npu` verifies an Ascend 910B
 - seeding uses `torch.npu.manual_seed_all`
 - timing uses `torch.npu.Event` and `torch.npu.synchronize`
-- result provenance hashes the Ascend lab sources
+- result provenance hashes the entry point, backend, shared core, and shared
+  helpers
 
 NVTX capture from `COURSE_CAPTURE=1` is not wired for Ascend yet; the native
 `torch_npu.profiler` and `record_function` path is used for profiling.

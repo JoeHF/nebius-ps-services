@@ -17,9 +17,9 @@ from common import (  # noqa: E402
     load_torch as _load_torch,
     require_course_gpu,
     seed_everything as _seed_everything,
-    write_result as _write_result,
 )
 from labs_shared.backend import Backend  # noqa: E402
+from labs_shared.provenance import write_result as _write_result  # noqa: E402
 
 
 class CudaBackend(Backend):
@@ -69,6 +69,7 @@ class CudaBackend(Backend):
         return _write_result(
             args,
             lab_id=lab_id,
+            backend=self.name,
             environment=environment,
             measurements=measurements,
             correctness=correctness,

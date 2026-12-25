@@ -18,9 +18,9 @@ from ascend_common import (  # noqa: E402
     npu_times_ms,
     require_course_npu,
     seed_everything as _seed_everything,
-    write_result as _write_result,
 )
 from labs_shared.backend import Backend  # noqa: E402
+from labs_shared.provenance import write_result as _write_result  # noqa: E402
 
 
 class NpuBackend(Backend):
@@ -33,6 +33,8 @@ class NpuBackend(Backend):
 
     @property
     def compile_backend(self) -> str:
+        """Return the explicit compile backend; default is not auto-detected."""
+
         return os.environ.get("COURSE_ASCEND_COMPILE_BACKEND", "aot_eager")
 
     def load_torch(self) -> Any:
@@ -73,6 +75,7 @@ class NpuBackend(Backend):
         return _write_result(
             args,
             lab_id=lab_id,
+            backend=self.name,
             environment=environment,
             measurements=measurements,
             correctness=correctness,

@@ -251,11 +251,19 @@ def test_deep_training_and_serving_evidence_is_runnable() -> None:
         assert "tail_reference" in tail_lab
         assert "rtol=1e-5, atol=1e-6" in tail_lab
     profiler_cases = (
-        ROOT / "gpu-optimizations/labs/14_profiler_bottlenecks.py"
+        ROOT / "gpu-optimizations/labs_shared/lab14_profiler_bottlenecks.py"
     ).read_text()
     assert "input_scale = math.sqrt(width)" in profiler_cases
     assert "relative_l2_error" in profiler_cases
     assert "rtol=1e-2, atol=1e-2" in profiler_cases
+    for entrypoint in (
+        "gpu-optimizations/labs/14_profiler_bottlenecks.py",
+        "gpu-optimizations/labs_ascend/14_profiler_bottlenecks.py",
+    ):
+        assert (
+            "from labs_shared.lab14_profiler_bottlenecks import main"
+            in (ROOT / entrypoint).read_text()
+        )
     packing = (ROOT / "llm-training/labs/25_sequence_packing.py").read_text()
     assert "boundary_mask[start, prior_end - 1]" in packing
     assert "within_example_causal_controls_pass" in packing
