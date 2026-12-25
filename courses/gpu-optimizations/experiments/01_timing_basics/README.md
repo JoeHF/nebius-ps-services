@@ -11,7 +11,8 @@ multiply:
 
 ### Ascend 910B2
 
-Run date: 2026-12-25  
+Run date: 2026-12-25
+
 Result directory: [`ascend-910b2/2026-12-25/`](ascend-910b2/2026-12-25/)
 
 | workload | matrix | host_without_sync | host_with_sync | device event median |

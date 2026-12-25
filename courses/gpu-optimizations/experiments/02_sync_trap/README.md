@@ -21,7 +21,8 @@ the accelerator and reads a scalar back into Python.
 
 ### Ascend 910B2
 
-Run date: 2026-12-25  
+Run date: 2026-12-25
+
 Result directory: [`ascend-910b2/2026-12-25/`](ascend-910b2/2026-12-25/)
 
 | workload | steps | per-step `.item()` | delayed reduction | per-step / delayed |
