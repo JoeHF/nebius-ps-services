@@ -608,18 +608,19 @@ def test_internal_profiler_results_record_actual_instrumentation(
             lab.main()
         else:
             assert backend is not None
-            profiler = MagicMock()
-            profile_context = MagicMock(return_value=nullcontext(profiler))
             monkeypatch.setattr(backend, "load_torch", lambda: torch)
             monkeypatch.setattr(backend, "require_environment", lambda _: environment)
             monkeypatch.setattr(backend, "seed_everything", lambda *args: None)
             monkeypatch.setattr(backend, "profile_range", lambda *a: nullcontext())
-            monkeypatch.setattr(backend, "profile_context", profile_context)
-            monkeypatch.setattr(backend, "profiler_step", lambda *a: None)
-            monkeypatch.setattr(
-                backend, "profiler_summary", lambda *a: "operator summary"
-            )
             monkeypatch.setattr(backend, "synchronize", lambda *a: None)
+            if platform == "npu":
+                profiler = MagicMock()
+                profile_context = MagicMock(return_value=nullcontext(profiler))
+                monkeypatch.setattr(backend, "profile_context", profile_context)
+                monkeypatch.setattr(backend, "profiler_step", lambda *a: None)
+                monkeypatch.setattr(
+                    backend, "profiler_summary", lambda *a: "operator summary"
+                )
             lab.main(backend)
     document = json.loads(next(tmp_path.glob("*.json")).read_text())
     assert document["experiment"]["instrumented"] is expected
@@ -638,9 +639,14 @@ def test_internal_profiler_results_record_actual_instrumentation(
             torch.profiler.profile.assert_called_once()
         else:
             torch.profiler.profile.assert_not_called()
-    elif not external:
-        assert profile_context is not None
-        profile_context.assert_called_once()
+    elif platform == "cuda":
+        if not external:
+            torch.profiler.profile.assert_called_once()
+        else:
+            torch.profiler.profile.assert_not_called()
     else:
         assert profile_context is not None
-        profile_context.assert_not_called()
+        if not external:
+            profile_context.assert_called_once()
+        else:
+            profile_context.assert_not_called()
