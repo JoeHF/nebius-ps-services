@@ -69,3 +69,24 @@ Machine-readable summary: [`summary.csv`](summary.csv).
   [`raw/pre-shared-core/`](raw/pre-shared-core/) and use `npu_events` only.
 - The two JSON files have different run ids, so they remain separate records
   for `small` and `large`.
+
+## Provenance caveat
+
+Both current raw files record:
+
+```text
+implementation_sha256 = 6a0ddbf7a3f6226a42bd7322f275a3b0cc29f544cfd0e986d043cf10ca607ffa
+```
+
+That fingerprint was produced by an intermediate uncommitted version of the
+Ascend implementation, before the Lab 07/14 backend additions and before
+shared-source provenance was added. It does not match the current HEAD.
+
+No matching source snapshot was found in the local worktree, remote copy,
+unreachable git objects, or available filesystem snapshots. Reconstructing the
+pre-Lab-07/14 variant also did not reproduce the recorded hash, so the exact
+acquisition revision is unknown.
+
+Impact: these measurements remain historical records, but their fingerprint
+cannot verify a rerun against the current implementation. Re-run the lab to
+produce a current result fingerprint. The raw JSON files were not modified.

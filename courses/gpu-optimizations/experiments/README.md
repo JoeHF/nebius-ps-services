@@ -60,3 +60,9 @@ rather than mixing both revisions in one run directory.
 - NVIDIA RTX 4090 results for Labs 01 and 02 are not recorded here yet; add
   them under `01_timing_basics/nvidia-rtx4090/` and
   `02_sync_trap/nvidia-rtx4090/`.
+
+The current Lab 01 and Lab 02 Ascend raw files predate the shared-source
+provenance contract. Their recorded fingerprints do not match the current
+HEAD, and no matching source snapshot was preserved. The exact acquisition
+revisions are unknown; the raw measurements are retained unchanged. See each
+run README for the recorded hashes and impact.

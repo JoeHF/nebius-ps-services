@@ -61,3 +61,24 @@ Machine-readable summary: [`summary.csv`](summary.csv).
   overhead more clearly.
 - The result measures host-visible reduction time, not just a single kernel.
 - `equivalent_sum` is true for both runs.
+
+## Provenance caveat
+
+Both raw files record:
+
+```text
+implementation_sha256 = 70e153740d9970b1c216f58b4b0d7d09f99b9545029c383396eecb02a9a0c252
+```
+
+That fingerprint was produced by an intermediate uncommitted version of the
+Ascend implementation, before the Lab 07/14 backend additions and before
+shared-source provenance was added. It does not match the current HEAD.
+
+No matching source snapshot was found in the local worktree, remote copy,
+unreachable git objects, or available filesystem snapshots. Reconstructing the
+pre-Lab-07/14 variant also did not reproduce the recorded hash, so the exact
+acquisition revision is unknown.
+
+Impact: these measurements remain historical records, but their fingerprint
+cannot verify a rerun against the current implementation. Re-run the lab to
+produce a current result fingerprint. The raw JSON files were not modified.
