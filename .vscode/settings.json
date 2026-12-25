@@ -1,0 +1,7 @@
+{
+  "python.analysis.extraPaths": [
+    "courses/gpu-optimizations",
+    "courses/gpu-optimizations/labs",
+    "courses/gpu-optimizations/labs_ascend"
+  ]
+}
