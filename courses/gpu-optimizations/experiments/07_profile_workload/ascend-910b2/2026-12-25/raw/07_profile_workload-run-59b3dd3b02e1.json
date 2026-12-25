@@ -1,0 +1,41 @@
+{
+  "correctness": {
+    "finite_loss": true
+  },
+  "environment": {
+    "accelerator_family": "Ascend 910B",
+    "accelerator_name": "Ascend910B2",
+    "backend": "npu",
+    "cann_version": "9.0.0",
+    "memory_gib": 61.0,
+    "torch_npu_version": "2.10.0",
+    "torch_version": "2.10.0+cpu"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798193946.1390123,
+    "instrumented": true,
+    "parameters": {
+      "export_trace": true,
+      "external_only": false,
+      "implementation_sha256": "7340d02708be3bf641b74d8fe02a78c7b63cb1a3a0e741f4d9e34ce444b43f67",
+      "iterations": 20,
+      "profile": "small",
+      "seed": 17,
+      "warmup": 5,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798193933.3752084
+  },
+  "lab_id": "07_profile_workload",
+  "measurements": {
+    "top_device_table": "torch_npu.profiler does not expose PyTorch key_averages(); inspect the exported trace or run the native Ascend profiler.",
+    "top_npu_table": "torch_npu.profiler does not expose PyTorch key_averages(); inspect the exported trace or run the native Ascend profiler.",
+    "trace_exported": true
+  },
+  "profile": "small",
+  "run_id": "59b3dd3b02e1",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}
