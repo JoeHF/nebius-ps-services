@@ -1,0 +1,3 @@
+workload,run_id,warmup,iterations,trace_exported,finite_loss,trace_events,cpu_op_events,npu_kernel_events,train_step_regions,matmul_kernel_median_us,trace_bytes,implementation_sha256,trace_file
+small,59b3dd3b02e1,5,20,True,True,2937,500,100,20,8.26,443878,7340d02708be3bf641b74d8fe02a78c7b63cb1a3a0e741f4d9e34ce444b43f67,traces/07-profile-run-59b3dd3b02e1/trace.json
+large,97c9bc2add8d,5,20,True,True,2813,500,100,20,76.72,428981,7340d02708be3bf641b74d8fe02a78c7b63cb1a3a0e741f4d9e34ce444b43f67,traces/07-profile-run-97c9bc2add8d/trace.json

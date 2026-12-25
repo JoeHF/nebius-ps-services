@@ -1,0 +1,42 @@
+{
+  "correctness": {
+    "finite_output": true
+  },
+  "environment": {
+    "accelerator_family": "Ascend 910B",
+    "accelerator_name": "Ascend910B2",
+    "cann_version": "9.0.0",
+    "memory_gib": 61.0,
+    "torch_npu_version": "2.10.0",
+    "torch_version": "2.10.0+cpu"
+  },
+  "experiment": {
+    "ended_unix_seconds": 1798185866.8258464,
+    "instrumented": false,
+    "parameters": {
+      "implementation_sha256": "20608d933466a11a9607d377c53c24f4ee6bd8e542f993c87355b60395783444",
+      "iterations": 20,
+      "profile": "large",
+      "seed": 17,
+      "warmup": 5,
+      "world_size": 1
+    },
+    "rank": 0,
+    "slurm_job_id": 0,
+    "started_unix_seconds": 1798185857.885523
+  },
+  "lab_id": "01_timing_basics",
+  "measurements": {
+    "host_with_sync_median_ms": 3.8295,
+    "host_without_sync_median_ms": 0.0269,
+    "npu_events": {
+      "median_ms": 3.7857,
+      "min_ms": 3.7132,
+      "p90_ms": 3.8173
+    }
+  },
+  "profile": "large",
+  "run_id": "2102faaecce5",
+  "schema": "gpu-course-result/v1",
+  "seed": 17
+}

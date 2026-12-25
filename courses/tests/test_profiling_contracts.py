@@ -2,7 +2,9 @@
 
 import copy
 import json
+import shutil
 import subprocess
+import sys
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,36 +24,105 @@ COURSES = (
 
 @pytest.mark.parametrize("case", ["sync", "launch", "memory", "compute"])
 @pytest.mark.parametrize("mode", ["baseline", "optimized"])
+@pytest.mark.parametrize(
+    "platform,entrypoint,backend_path,backend_class,environment",
+    [
+        (
+            "cuda",
+            "gpu-optimizations/labs/14_profiler_bottlenecks.py",
+            "gpu-optimizations/labs/cuda_backend.py",
+            "CudaBackend",
+            {"gpu_family": "NVIDIA H200", "backend": "cuda"},
+        ),
+        (
+            "npu",
+            "gpu-optimizations/labs_ascend/14_profiler_bottlenecks.py",
+            "gpu-optimizations/labs_ascend/npu_backend.py",
+            "NpuBackend",
+            {
+                "accelerator_family": "Ascend 910B",
+                "accelerator_name": "Ascend910B2",
+                "backend": "npu",
+            },
+        ),
+    ],
+)
 def test_bottleneck_variants_keep_canonical_result_identity(
-    monkeypatch, tmp_path, case, mode
+    monkeypatch, tmp_path, case, mode, platform, entrypoint, backend_path, backend_class, environment
 ):
     from test_course_review_fixes import load_lab
 
-    with load_lab("gpu-optimizations/labs/14_profiler_bottlenecks.py") as lab:
+    with load_lab(backend_path) as backend_module:
+        backend = getattr(backend_module, backend_class)()
+    with load_lab(entrypoint) as lab:
         monkeypatch.setattr(
             "sys.argv",
             ["lab", "--case", case, "--mode", mode, "--output-dir", str(tmp_path)],
         )
-        torch = SimpleNamespace(
-            cuda=SimpleNamespace(
-                synchronize=lambda: None,
-                nvtx=SimpleNamespace(range=lambda _: nullcontext()),
-            )
-        )
-        monkeypatch.setattr(lab, "load_torch", lambda: torch)
+        shared = sys.modules[lab.main.__module__]
+        monkeypatch.setattr(backend, "load_torch", lambda: SimpleNamespace())
+        monkeypatch.setattr(backend, "require_environment", lambda _: environment)
+        monkeypatch.setattr(backend, "seed_everything", lambda *a: None)
+        monkeypatch.setattr(backend, "times_ms", lambda *a, **kw: [1.0, 2.0, 3.0])
+        monkeypatch.setattr(backend, "profile_range", lambda *a: nullcontext())
+        monkeypatch.setattr(backend, "synchronize", lambda *a: None)
         monkeypatch.setattr(
-            lab, "require_course_gpu", lambda _: {"gpu_family": "NVIDIA H200"}
+            shared,
+            "build_" + case + "_case",
+            lambda *a: (lambda: 2.0, lambda: 2.0, {}),
         )
-        monkeypatch.setattr(lab, "seed_everything", lambda *a: None)
-        monkeypatch.setattr(lab, "cuda_times_ms", lambda *a, **kw: [1.0, 2.0, 3.0])
-        monkeypatch.setattr(
-            lab, "build_" + case + "_case", lambda *a: (lambda: 2.0, lambda: 2.0, {})
-        )
-        lab.main()
+        lab.main(backend)
     document = json.loads(next(tmp_path.glob("*.json")).read_text())
     load("publish_results").validate_result(document, "14_profiler_bottlenecks")
+    assert document["environment"]["backend"] == platform
     assert document["measurements"]["case"] == case
     assert document["measurements"]["mode"] == mode
+    with load_lab("gpu-optimizations/labs_shared/provenance.py") as provenance:
+        expected_hash = provenance.implementation_sha256(
+            "14_profiler_bottlenecks", platform
+        )
+    assert (
+        document["experiment"]["parameters"]["implementation_sha256"] == expected_hash
+    )
+
+
+@pytest.mark.parametrize("backend", ["cuda", "npu"])
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "labs_shared/lab01_timing_basics.py",
+        "labs_shared/backend.py",
+    ],
+)
+def test_implementation_hash_covers_shared_sources(tmp_path, backend, changed):
+    from test_course_review_fixes import load_lab
+
+    with load_lab("gpu-optimizations/labs_shared/provenance.py") as provenance:
+        source_root = ROOT / "gpu-optimizations"
+        copy_root = tmp_path / "gpu-optimizations"
+        copy_root.mkdir()
+        for directory in ("labs", "labs_ascend", "labs_shared"):
+            shutil.copytree(source_root / directory, copy_root / directory)
+        before = provenance.implementation_sha256(
+            "01_timing_basics", backend, root=copy_root
+        )
+        target = copy_root / changed
+        target.write_text(target.read_text() + "\n# shared regression change\n")
+        after = provenance.implementation_sha256(
+            "01_timing_basics", backend, root=copy_root
+        )
+    assert after != before
+
+
+def test_ascend_compile_backend_is_explicit(monkeypatch):
+    from test_course_review_fixes import load_lab
+
+    with load_lab("gpu-optimizations/labs_ascend/npu_backend.py") as backend_module:
+        backend = backend_module.NpuBackend()
+    monkeypatch.delenv("COURSE_ASCEND_COMPILE_BACKEND", raising=False)
+    assert backend.compile_backend == "aot_eager"
+    monkeypatch.setenv("COURSE_ASCEND_COMPILE_BACKEND", "npu")
+    assert backend.compile_backend == "npu"
 
 
 def test_optimization_capstone_publishes_both_actual_timing_boundaries():
@@ -463,10 +534,27 @@ def test_introductory_diagram_has_a_registered_home_without_renumbering_lessons(
 
 
 @pytest.mark.parametrize(
-    "relative",
+    "relative,platform,backend_path,backend_class,environment",
     [
-        "gpu-optimizations/labs/07_profile_workload.py",
-        "llm-training/labs/30_training_profiler.py",
+        (
+            "gpu-optimizations/labs/07_profile_workload.py",
+            "cuda",
+            "gpu-optimizations/labs/cuda_backend.py",
+            "CudaBackend",
+            {"gpu_family": "NVIDIA H100", "backend": "cuda"},
+        ),
+        (
+            "gpu-optimizations/labs_ascend/07_profile_workload.py",
+            "npu",
+            "gpu-optimizations/labs_ascend/npu_backend.py",
+            "NpuBackend",
+            {
+                "accelerator_family": "Ascend 910B",
+                "accelerator_name": "Ascend910B2",
+                "backend": "npu",
+            },
+        ),
+        ("llm-training/labs/30_training_profiler.py", None, None, None, None),
     ],
 )
 @pytest.mark.parametrize(
@@ -474,7 +562,16 @@ def test_introductory_diagram_has_a_registered_home_without_renumbering_lessons(
     [(False, "none", True), (True, "none", False), (True, "nsys", True)],
 )
 def test_internal_profiler_results_record_actual_instrumentation(
-    tmp_path, monkeypatch, relative, external, tool, expected
+    tmp_path,
+    monkeypatch,
+    relative,
+    platform,
+    backend_path,
+    backend_class,
+    environment,
+    external,
+    tool,
+    expected,
 ):
     from unittest.mock import MagicMock
     from test_course_review_fixes import load_lab
@@ -484,26 +581,72 @@ def test_internal_profiler_results_record_actual_instrumentation(
     monkeypatch.delenv("COURSE_JOB_DIR", raising=False)
     torch = MagicMock()
     torch.profiler.profile.return_value.__enter__.return_value.key_averages.return_value.table.return_value = "operator summary"
+    backend = None
+    profile_context = None
+    if platform is not None:
+        with load_lab(backend_path) as backend_module:
+            backend = getattr(backend_module, backend_class)()
     with load_lab(relative) as lab:
         argv = ["lab", "--workload", "small", "--output-dir", str(tmp_path)]
         if external:
             argv.append("--external-only")
         monkeypatch.setattr("sys.argv", argv)
-        monkeypatch.setattr(lab, "load_torch", lambda: torch)
-        monkeypatch.setattr(
-            lab, "require_course_gpu", lambda _: {"gpu_family": "NVIDIA H100"}
-        )
-        monkeypatch.setattr(lab, "seed_everything", lambda *args: None)
-        monkeypatch.setattr(lab, "annotated_operation", lambda fn, name: fn)
-        if "training_profiler" in relative:
-            monkeypatch.setattr(lab, "build_tiny_lm", lambda *a, **kw: MagicMock())
+        if platform is None:
+            monkeypatch.setattr(lab, "load_torch", lambda: torch)
             monkeypatch.setattr(
-                lab, "make_language_batch", lambda *a, **kw: (MagicMock(), MagicMock())
+                lab, "require_course_gpu", lambda _: {"gpu_family": "NVIDIA H100"}
             )
-        lab.main()
+            monkeypatch.setattr(lab, "seed_everything", lambda *args: None)
+            monkeypatch.setattr(lab, "annotated_operation", lambda fn, name: fn)
+            if "training_profiler" in relative:
+                monkeypatch.setattr(lab, "build_tiny_lm", lambda *a, **kw: MagicMock())
+                monkeypatch.setattr(
+                    lab,
+                    "make_language_batch",
+                    lambda *a, **kw: (MagicMock(), MagicMock()),
+                )
+            lab.main()
+        else:
+            assert backend is not None
+            monkeypatch.setattr(backend, "load_torch", lambda: torch)
+            monkeypatch.setattr(backend, "require_environment", lambda _: environment)
+            monkeypatch.setattr(backend, "seed_everything", lambda *args: None)
+            monkeypatch.setattr(backend, "profile_range", lambda *a: nullcontext())
+            monkeypatch.setattr(backend, "synchronize", lambda *a: None)
+            if platform == "npu":
+                profiler = MagicMock()
+                profile_context = MagicMock(return_value=nullcontext(profiler))
+                monkeypatch.setattr(backend, "profile_context", profile_context)
+                monkeypatch.setattr(backend, "profiler_step", lambda *a: None)
+                monkeypatch.setattr(
+                    backend, "profiler_summary", lambda *a: "operator summary"
+                )
+            lab.main(backend)
     document = json.loads(next(tmp_path.glob("*.json")).read_text())
     assert document["experiment"]["instrumented"] is expected
-    if not external:
-        torch.profiler.profile.assert_called_once()
+    if platform is not None:
+        assert document["environment"]["backend"] == platform
+        expected_table = (
+            "operator summary"
+            if not external
+            else backend.external_profiler_message
+        )
+        assert document["measurements"]["top_device_table"] == expected_table
+        if platform == "npu":
+            assert document["measurements"]["top_npu_table"] == expected_table
+    if platform is None:
+        if not external:
+            torch.profiler.profile.assert_called_once()
+        else:
+            torch.profiler.profile.assert_not_called()
+    elif platform == "cuda":
+        if not external:
+            torch.profiler.profile.assert_called_once()
+        else:
+            torch.profiler.profile.assert_not_called()
     else:
-        torch.profiler.profile.assert_not_called()
+        assert profile_context is not None
+        if not external:
+            profile_context.assert_called_once()
+        else:
+            profile_context.assert_not_called()
