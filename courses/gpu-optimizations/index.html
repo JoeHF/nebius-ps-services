@@ -787,77 +787,20 @@ footer { border-top: 1px solid var(--line); padding: 1rem .4rem; color: var(--mu
 
 from __future__ import annotations
 
-import argparse
-import statistics
-import time
+import sys
+from pathlib import Path
 
-from common import (
-    add_common_args,
-    cuda_times_ms,
-    load_torch,
-    require_course_gpu,
-    seed_everything,
-    summarize_ms,
-    validate_common_args,
-    write_result,
-)
-from course_evidence import annotated_operation
+_GPU_OPTIMIZATIONS = Path(__file__).resolve().parent.parent
+if str(_GPU_OPTIMIZATIONS) not in sys.path:
+    sys.path.insert(0, str(_GPU_OPTIMIZATIONS))
 
-
-def main() -&gt; None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_common_args(parser)
-    <span class="code-comment"># Read the experiment controls before allocating inputs.</span>
-    args = parser.parse_args()
-    validate_common_args(args)
-    torch = load_torch()
-    environment = require_course_gpu(torch)
-    <span class="code-comment"># Keep random inputs repeatable across comparable runs.</span>
-    seed_everything(torch, args.seed)
-    size = 2_048 if args.workload == &quot;small&quot; else 8_192
-    <span class="code-comment"># Create the synthetic tensors used by this experiment.</span>
-    a = torch.randn((size, size), device=&quot;cuda&quot;, dtype=torch.bfloat16)
-    b = torch.randn((size, size), device=&quot;cuda&quot;, dtype=torch.bfloat16)
-
-    def operation() -&gt; object:
-        return a @ b
-
-    for _ in range(args.warmup):
-        operation()
-    <span class="code-comment"># Wait for queued GPU work to finish at this measurement boundary.</span>
-    torch.cuda.synchronize()
-    unsynchronized = []
-    for _ in range(args.iterations):
-        start = time.perf_counter()
-        operation()
-        unsynchronized.append((time.perf_counter() - start) * 1_000)
-    torch.cuda.synchronize()
-    synchronized = []
-    for _ in range(args.iterations):
-        start = time.perf_counter()
-        operation()
-        torch.cuda.synchronize()
-        synchronized.append((time.perf_counter() - start) * 1_000)
-    event_samples = cuda_times_ms(
-        torch, operation, warmup=args.warmup, iterations=args.iterations
-    )
-    <span class="code-comment"># Save the actual measurements together with their correctness checks.</span>
-    target = write_result(
-        args,
-        lab_id=&quot;01_timing_basics&quot;,
-        environment=environment,
-        measurements={
-            &quot;host_without_sync_median_ms&quot;: round(statistics.median(unsynchronized), 4),
-            &quot;host_with_sync_median_ms&quot;: round(statistics.median(synchronized), 4),
-            &quot;cuda_events&quot;: summarize_ms(event_samples),
-        },
-        correctness={&quot;finite_output&quot;: bool(torch.isfinite(operation()).all().item())},
-    )
-    print(f&quot;Completed timing comparison: {target}&quot;)
+from course_evidence import annotated_operation  <span class="code-comment"># noqa: E402</span>
+from cuda_backend import backend  <span class="code-comment"># noqa: E402</span>
+from labs_shared.lab01_timing_basics import main  <span class="code-comment"># noqa: E402</span>
 
 
 if __name__ == &quot;__main__&quot;:
-    annotated_operation(main, &quot;lab_workload&quot;)()
+    annotated_operation(lambda: main(backend), &quot;lab_workload&quot;)()
 </code></pre></details>
 
 <div class="lab-submission" id="lab-01-timing-basics-run"><pre tabindex="0"><code><span class="code-comment"># Normal execution</span>
@@ -874,97 +817,20 @@ cat results/01_timing_basics/jobs/&lt;JOB_ID&gt;/result.json</code></pre><p>CUDA
 
 from __future__ import annotations
 
-import argparse
-import math
-import statistics
-import time
+import sys
+from pathlib import Path
 
-from common import (
-    add_common_args,
-    load_torch,
-    require_course_gpu,
-    resolve_int_override,
-    seed_everything,
-    validate_common_args,
-    write_result,
-)
-from course_evidence import annotated_operation
+_GPU_OPTIMIZATIONS = Path(__file__).resolve().parent.parent
+if str(_GPU_OPTIMIZATIONS) not in sys.path:
+    sys.path.insert(0, str(_GPU_OPTIMIZATIONS))
 
-
-def measure(torch: object, function: object, warmup: int, iterations: int) -&gt; float:
-    for _ in range(warmup):
-        function()
-    <span class="code-comment"># Wait for queued GPU work to finish at this measurement boundary.</span>
-    torch.cuda.synchronize()
-    samples = []
-    for _ in range(iterations):
-        torch.cuda.synchronize()
-        start = time.perf_counter()
-        function()
-        torch.cuda.synchronize()
-        samples.append((time.perf_counter() - start) * 1_000)
-    return statistics.median(samples)
-
-
-def main() -&gt; None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_common_args(parser)
-    parser.add_argument(&quot;--steps&quot;, type=int, default=None)
-    <span class="code-comment"># Read the experiment controls before allocating inputs.</span>
-    args = parser.parse_args()
-    validate_common_args(args)
-    steps = resolve_int_override(
-        args.steps,
-        25 if args.workload == &quot;small&quot; else 200,
-        option=&quot;--steps&quot;,
-    )
-    torch = load_torch()
-    environment = require_course_gpu(torch)
-    <span class="code-comment"># Keep random inputs repeatable across comparable runs.</span>
-    seed_everything(torch, args.seed)
-    <span class="code-comment"># Create the synthetic tensors used by this experiment.</span>
-    x = torch.randn(8_000_000, device=&quot;cuda&quot;)
-
-    def synchronized_loop() -&gt; float:
-        total = 0.0
-        for _ in range(steps):
-            total += (x.square().mean()).item()
-        return total
-
-    def delayed_loop() -&gt; float:
-        values = []
-        for _ in range(steps):
-            values.append(x.square().mean())
-        return float(torch.stack(values).sum().item())
-
-    sync_ms = measure(torch, synchronized_loop, args.warmup, args.iterations)
-    delayed_ms = measure(torch, delayed_loop, args.warmup, args.iterations)
-    expected = synchronized_loop()
-    actual = delayed_loop()
-    correct = (
-        math.isfinite(expected)
-        and math.isfinite(actual)
-        and abs(expected - actual) &lt;= 1e-6 + abs(expected) * 1e-5
-    )
-    if not correct:
-        raise SystemExit(&quot;The two reduction strategies returned different values.&quot;)
-    <span class="code-comment"># Save the actual measurements together with their correctness checks.</span>
-    target = write_result(
-        args,
-        lab_id=&quot;02_sync_trap&quot;,
-        environment=environment,
-        measurements={
-            &quot;steps&quot;: steps,
-            &quot;per_step_item_median_ms&quot;: round(sync_ms, 4),
-            &quot;delayed_item_median_ms&quot;: round(delayed_ms, 4),
-        },
-        correctness={&quot;equivalent_sum&quot;: True},
-    )
-    print(f&quot;Completed synchronization experiment: {target}&quot;)
+from course_evidence import annotated_operation  <span class="code-comment"># noqa: E402</span>
+from cuda_backend import backend  <span class="code-comment"># noqa: E402</span>
+from labs_shared.lab02_sync_trap import main  <span class="code-comment"># noqa: E402</span>
 
 
 if __name__ == &quot;__main__&quot;:
-    annotated_operation(main, &quot;lab_workload&quot;)()
+    annotated_operation(lambda: main(backend), &quot;lab_workload&quot;)()
 </code></pre></details>
 
 <div class="lab-submission" id="lab-02-sync-trap-run"><pre tabindex="0"><code><span class="code-comment"># Normal execution</span>
@@ -1331,111 +1197,20 @@ cat results/05_input_pipeline/jobs/&lt;JOB_ID&gt;/result.json</code></pre><p>Com
 
 from __future__ import annotations
 
-import argparse
-import os
+import sys
+from pathlib import Path
 
-from common import (
-    add_common_args,
-    load_torch,
-    require_course_gpu,
-    seed_everything,
-    validate_common_args,
-    write_result,
-)
-from course_evidence import annotated_operation
+_GPU_OPTIMIZATIONS = Path(__file__).resolve().parent.parent
+if str(_GPU_OPTIMIZATIONS) not in sys.path:
+    sys.path.insert(0, str(_GPU_OPTIMIZATIONS))
 
-
-def main() -&gt; None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_common_args(parser)
-    parser.add_argument(&quot;--export-trace&quot;, action=&quot;store_true&quot;)
-    parser.add_argument(
-        &quot;--external-only&quot;,
-        action=&quot;store_true&quot;,
-        help=&quot;Run NVTX regions without nesting the PyTorch profiler.&quot;,
-    )
-    <span class="code-comment"># Read the experiment controls before allocating inputs.</span>
-    args = parser.parse_args()
-    validate_common_args(args)
-    torch = load_torch()
-    environment = require_course_gpu(torch)
-    <span class="code-comment"># Keep random inputs repeatable across comparable runs.</span>
-    seed_everything(torch, args.seed)
-    width = 2_048 if args.workload == &quot;small&quot; else 8_192
-    <span class="code-comment"># Create the synthetic tensors used by this experiment.</span>
-    x = torch.randn((64, width), device=&quot;cuda&quot;, dtype=torch.bfloat16)
-    weight = torch.randn((width, width), device=&quot;cuda&quot;, dtype=torch.bfloat16)
-
-    def workload() -&gt; object:
-        with torch.cuda.nvtx.range(&quot;train_step&quot;):
-            with torch.cuda.nvtx.range(&quot;projection&quot;):
-                hidden = x @ weight
-            with torch.cuda.nvtx.range(&quot;activation_and_reduction&quot;):
-                return torch.nn.functional.gelu(hidden).float().square().mean()
-
-    for _ in range(args.warmup):
-        workload()
-    <span class="code-comment"># Wait for queued GPU work to finish at this measurement boundary.</span>
-    torch.cuda.synchronize()
-    profiler = None
-    loss = None
-    if args.external_only:
-        for _ in range(args.iterations):
-            loss = workload()
-        torch.cuda.synchronize()
-    else:
-        os.environ[&quot;COURSE_PROFILE_TOOL&quot;] = &quot;torch&quot;
-        with torch.profiler.profile(
-            activities=[
-                torch.profiler.ProfilerActivity.CPU,
-                torch.profiler.ProfilerActivity.CUDA,
-            ],
-            record_shapes=True,
-            profile_memory=True,
-        ) as profiler:
-            for _ in range(args.iterations):
-                loss = workload()
-                profiler.step()
-    assert loss is not None
-    trace_path = None
-    if args.export_trace:
-        if profiler is None:
-            raise SystemExit(
-                &quot;--export-trace requires the PyTorch profiler; omit --external-only.&quot;
-            )
-        args.output_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        trace_directory = args.output_dir / f&quot;07-profile-run-{args.run_id}&quot;
-        try:
-            trace_directory.mkdir(mode=0o700)
-        except FileExistsError as exc:
-            raise SystemExit(
-                f&quot;Refusing to reuse an existing trace directory: {trace_directory}&quot;
-            ) from exc
-        trace_path = trace_directory / &quot;trace.json&quot;
-        profiler.export_chrome_trace(str(trace_path))
-        os.chmod(trace_path, 0o600)
-    top_cuda = (
-        &quot;Captured by the external NVIDIA profiler.&quot;
-        if profiler is None
-        else profiler.key_averages().table(sort_by=&quot;self_cuda_time_total&quot;, row_limit=8)
-    )
-    <span class="code-comment"># Save the actual measurements together with their correctness checks.</span>
-    target = write_result(
-        args,
-        lab_id=&quot;07_profile_workload&quot;,
-        environment=environment,
-        measurements={
-            &quot;trace_exported&quot;: trace_path is not None,
-            &quot;top_cuda_table&quot;: top_cuda,
-        },
-        correctness={&quot;finite_loss&quot;: bool(torch.isfinite(loss).item())},
-    )
-    print(top_cuda)
-    print(f&quot;Completed profiling workload: {target}&quot;)
+from course_evidence import annotated_operation  <span class="code-comment"># noqa: E402</span>
+from cuda_backend import backend  <span class="code-comment"># noqa: E402</span>
+from labs_shared.lab07_profile_workload import main  <span class="code-comment"># noqa: E402</span>
 
 
 if __name__ == &quot;__main__&quot;:
-    annotated_operation(main, &quot;lab_workload&quot;)()
+    annotated_operation(lambda: main(backend), &quot;lab_workload&quot;)()
 </code></pre></details>
 <details class="lab-diagram" id="lab-07-profile-workload-diagram"><summary>Teaching diagram</summary><figure class="detail-diagram" id="detail-framework-to-kernel-attribution-with-nvtx" data-after="Diagram" data-diagram-source="reference/diagrams/framework-to-kernel-attribution-with-nvtx.svg">
 <svg viewBox="0 0 1100 430" role="img" aria-labelledby="detail-framework-to-kernel-attribution-with-nvtx-pt-prof-title detail-framework-to-kernel-attribution-with-nvtx-pt-prof-desc">
@@ -1975,281 +1750,20 @@ cat results/12_allocator_lifetime/jobs/&lt;JOB_ID&gt;/result.json</code></pre><p
 
 from __future__ import annotations
 
-import argparse
-import math
-import time
-from typing import Any, Callable
+import sys
+from pathlib import Path
 
-from common import (
-    add_common_args,
-    cuda_times_ms,
-    load_torch,
-    require_course_gpu,
-    seed_everything,
-    summarize_ms,
-    validate_common_args,
-    write_result,
-)
-from course_evidence import annotated_operation
+_GPU_OPTIMIZATIONS = Path(__file__).resolve().parent.parent
+if str(_GPU_OPTIMIZATIONS) not in sys.path:
+    sys.path.insert(0, str(_GPU_OPTIMIZATIONS))
 
-
-def parse_args() -&gt; argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_common_args(parser)
-    parser.add_argument(
-        &quot;--case&quot;,
-        choices=(&quot;sync&quot;, &quot;launch&quot;, &quot;memory&quot;, &quot;compute&quot;),
-        required=True,
-        help=&quot;Bottleneck mechanism to expose to the profiler.&quot;,
-    )
-    parser.add_argument(
-        &quot;--mode&quot;,
-        choices=(&quot;baseline&quot;, &quot;optimized&quot;),
-        required=True,
-        help=&quot;Slow baseline or mechanism-matched candidate.&quot;,
-    )
-    return parser.parse_args()
-
-
-def compile_and_warm(
-    torch: Any, function: Callable[[], Any]
-) -&gt; tuple[Callable[[], Any], float]:
-    compiled = torch.compile(function, fullgraph=True)
-    started = time.perf_counter()
-    compiled()
-    <span class="code-comment"># Wait for queued GPU work to finish at this measurement boundary.</span>
-    torch.cuda.synchronize()
-    return compiled, (time.perf_counter() - started) * 1_000
-
-
-def build_sync_case(
-    torch: Any, args: argparse.Namespace
-) -&gt; tuple[Callable[[], Any], Callable[[], Any], dict[str, Any]]:
-    elements = 2_000_000 if args.workload == &quot;small&quot; else 16_000_000
-    steps = 8 if args.workload == &quot;small&quot; else 40
-    <span class="code-comment"># Create the synthetic tensors used by this experiment.</span>
-    values = torch.randn(elements, device=&quot;cuda&quot;, dtype=torch.float32)
-
-    def synchronized() -&gt; float:
-        total = 0.0
-        for _ in range(steps):
-            total += values.square().mean().item()
-        return total
-
-    def delayed() -&gt; Any:
-        reductions = [values.square().mean() for _ in range(steps)]
-        return torch.stack(reductions).sum()
-
-    selected = synchronized if args.mode == &quot;baseline&quot; else delayed
-    return selected, delayed, {&quot;elements&quot;: elements, &quot;steps&quot;: steps}
-
-
-def build_launch_case(
-    torch: Any, args: argparse.Namespace
-) -&gt; tuple[Callable[[], Any], Callable[[], Any], dict[str, Any]]:
-    elements = 262_144 if args.workload == &quot;small&quot; else 1_048_576
-    steps = 12 if args.workload == &quot;small&quot; else 30
-    values = torch.randn(elements, device=&quot;cuda&quot;, dtype=torch.float32)
-
-    def pointwise_chain() -&gt; Any:
-        output = values
-        for _ in range(steps):
-            output = torch.tanh(output * 1.001 + 0.01)
-        return output
-
-    compile_ms = None
-    selected = pointwise_chain
-    if args.mode == &quot;optimized&quot;:
-        selected, compile_ms = compile_and_warm(torch, pointwise_chain)
-    return (
-        selected,
-        pointwise_chain,
-        {
-            &quot;elements&quot;: elements,
-            &quot;pointwise_steps&quot;: steps,
-            &quot;compiled_first_call_ms&quot;: compile_ms,
-        },
-    )
-
-
-def build_memory_case(
-    torch: Any, args: argparse.Namespace
-) -&gt; tuple[Callable[[], Any], Callable[[], Any], dict[str, Any]]:
-    elements = 8_000_000 if args.workload == &quot;small&quot; else 64_000_000
-    values = torch.randn(elements, device=&quot;cuda&quot;, dtype=torch.float32)
-    bias = torch.randn(elements, device=&quot;cuda&quot;, dtype=torch.float32)
-
-    def pointwise_pipeline() -&gt; Any:
-        hidden = values * 1.25 + bias
-        gated = torch.nn.functional.silu(hidden) * hidden
-        return torch.tanh(gated + 0.1)
-
-    compile_ms = None
-    selected = pointwise_pipeline
-    if args.mode == &quot;optimized&quot;:
-        selected, compile_ms = compile_and_warm(torch, pointwise_pipeline)
-    minimum_bytes = 3 * elements * values.element_size()
-    return (
-        selected,
-        pointwise_pipeline,
-        {
-            &quot;elements&quot;: elements,
-            &quot;compiled_first_call_ms&quot;: compile_ms,
-            &quot;minimum_input_output_bytes&quot;: minimum_bytes,
-            &quot;operation_count_note&quot;: (
-                &quot;No portable FLOP count is assigned to SiLU or tanh; use the &quot;
-                &quot;profiler report for measured work and traffic.&quot;
-            ),
-        },
-    )
-
-
-def build_compute_case(
-    torch: Any, args: argparse.Namespace
-) -&gt; tuple[Callable[[], Any], Callable[[], Any], dict[str, Any]]:
-    width = 1_024 if args.workload == &quot;small&quot; else 4_096
-    input_scale = math.sqrt(width)
-    left_fp32 = (
-        torch.randn((width, width), device=&quot;cuda&quot;, dtype=torch.float32) / input_scale
-    )
-    right_fp32 = (
-        torch.randn((width, width), device=&quot;cuda&quot;, dtype=torch.float32) / input_scale
-    )
-    dtype = torch.float32 if args.mode == &quot;baseline&quot; else torch.bfloat16
-    left = left_fp32.to(dtype=dtype)
-    right = right_fp32.to(dtype=dtype)
-
-    def selected() -&gt; Any:
-        return left @ right
-
-    def reference() -&gt; Any:
-        return left_fp32 @ right_fp32
-
-    useful_operations = 2 * width**3
-    minimum_bytes = (left.numel() + right.numel() + width**2) * left.element_size()
-    return (
-        selected,
-        reference,
-        {
-            &quot;width&quot;: width,
-            &quot;dtype&quot;: str(dtype).removeprefix(&quot;torch.&quot;),
-            &quot;input_scale_divisor&quot;: input_scale,
-            &quot;input_scaling_reason&quot;: (
-                &quot;bounded reference-friendly values preserve the declared BF16 &quot;
-                &quot;elementwise rtol=1e-2, atol=1e-2 gate&quot;
-            ),
-            &quot;useful_operations&quot;: useful_operations,
-            &quot;minimum_input_output_bytes&quot;: minimum_bytes,
-            &quot;algorithmic_arithmetic_intensity_flop_per_byte&quot;: round(
-                useful_operations / minimum_bytes, 4
-            ),
-        },
-    )
-
-
-def scalar_value(torch: Any, value: Any) -&gt; float:
-    if isinstance(value, (int, float)):
-        return float(value)
-    return float(value.detach().float().mean().item())
-
-
-def main() -&gt; None:
-    <span class="code-comment"># Read the experiment controls before allocating inputs.</span>
-    args = parse_args()
-    validate_common_args(args)
-    torch = load_torch()
-    environment = require_course_gpu(torch)
-    <span class="code-comment"># Keep random inputs repeatable across comparable runs.</span>
-    seed_everything(torch, args.seed)
-    builders = {
-        &quot;sync&quot;: build_sync_case,
-        &quot;launch&quot;: build_launch_case,
-        &quot;memory&quot;: build_memory_case,
-        &quot;compute&quot;: build_compute_case,
-    }
-    workload, reference, case_metadata = builders[args.case](torch, args)
-
-    samples = cuda_times_ms(
-        torch,
-        workload,
-        warmup=args.warmup,
-        iterations=args.iterations,
-    )
-    timing = summarize_ms(samples)
-
-    with torch.cuda.nvtx.range(&quot;profile_region&quot;):
-        with torch.cuda.nvtx.range(f&quot;{args.case}_{args.mode}&quot;):
-            observed = workload()
-    torch.cuda.synchronize()
-    expected = reference()
-    torch.cuda.synchronize()
-
-    error_metrics: dict[str, float] = {}
-    if isinstance(observed, (int, float)):
-        absolute_error = abs(float(observed) - scalar_value(torch, expected))
-        equivalent = absolute_error &lt;= 1e-6 + abs(float(observed)) * 1e-5
-        error_metrics[&quot;absolute_error&quot;] = round(absolute_error, 8)
-    elif args.case == &quot;compute&quot; and args.mode == &quot;optimized&quot;:
-        reference_norm = torch.linalg.vector_norm(expected.float()).clamp_min(1e-12)
-        relative_l2_error = float(
-            (
-                torch.linalg.vector_norm(observed.float() - expected.float())
-                / reference_norm
-            ).item()
-        )
-        equivalent = bool(
-            torch.allclose(observed.float(), expected.float(), rtol=1e-2, atol=1e-2)
-        )
-        error_metrics[&quot;relative_l2_error&quot;] = round(relative_l2_error, 8)
-    else:
-        equivalent = bool(
-            torch.allclose(observed.float(), expected.float(), rtol=1e-5, atol=1e-6)
-        )
-    finite = (
-        math.isfinite(float(observed))
-        if isinstance(observed, (int, float))
-        else bool(torch.isfinite(observed).all().item())
-    )
-    if not equivalent or not finite:
-        raise SystemExit(&quot;The selected path failed its numerical equivalence gate.&quot;)
-
-    median_seconds = timing[&quot;median_ms&quot;] / 1_000
-    measurements: dict[str, Any] = {
-        &quot;case&quot;: args.case,
-        &quot;mode&quot;: args.mode,
-        &quot;timing&quot;: timing,
-        &quot;profile_nvtx_range&quot;: &quot;profile_region&quot;,
-        &quot;checksum&quot;: round(scalar_value(torch, observed), 8),
-        **case_metadata,
-    }
-    operations = case_metadata.get(&quot;useful_operations&quot;)
-    minimum_bytes = case_metadata.get(&quot;minimum_input_output_bytes&quot;)
-    if operations:
-        measurements[&quot;effective_workload_tflops&quot;] = round(
-            operations / median_seconds / 1e12, 4
-        )
-    if minimum_bytes:
-        measurements[&quot;effective_minimum_io_gb_per_s&quot;] = round(
-            minimum_bytes / median_seconds / 1e9, 4
-        )
-
-    <span class="code-comment"># Save the actual measurements together with their correctness checks.</span>
-    target = write_result(
-        args,
-        lab_id=&quot;14_profiler_bottlenecks&quot;,
-        environment=environment,
-        measurements=measurements,
-        correctness={
-            &quot;numerically_equivalent&quot;: True,
-            &quot;finite_output&quot;: True,
-            **error_metrics,
-        },
-    )
-    print(f&quot;Completed {args.case}/{args.mode} profiler case: {target}&quot;)
+from course_evidence import annotated_operation  <span class="code-comment"># noqa: E402</span>
+from cuda_backend import backend  <span class="code-comment"># noqa: E402</span>
+from labs_shared.lab14_profiler_bottlenecks import main  <span class="code-comment"># noqa: E402</span>
 
 
 if __name__ == &quot;__main__&quot;:
-    annotated_operation(main, &quot;lab_workload&quot;)()
+    annotated_operation(lambda: main(backend), &quot;lab_workload&quot;)()
 </code></pre></details>
 <details class="lab-diagram" id="lab-14-profiler-bottlenecks-diagram"><summary>Teaching diagram</summary><figure class="detail-diagram" id="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline" data-after="Diagram" data-diagram-source="reference/diagrams/reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline.svg">
 <svg viewBox="0 0 1100 560" role="img" aria-labelledby="detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-title detail-reading-arithmetic-intensity-and-achieved-tflop-per-second-on-a-roofline-roofline-tools-desc">
