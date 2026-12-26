@@ -1,71 +1,164 @@
-# Qwen4-35B-A3B startup RSI log (stage 0)
+# Qwen4-35B-A3B startup RSI log — 2026-12-26
 
-RSI here means recursive self-improvement: each startup change is selected
-from the previous round's evidence, and every round is judged by a fixed
-startup/health check before the next change.
+RSI means recursive self-improvement here: each round selects one change from
+the previous round's evidence, and the service must pass a fixed health gate
+before that change is kept. This file records the actual round history,
+including failed attempts and the final native fix.
 
-No vLLM startup round has been attempted yet because the model checkpoint and
-the official image are still incomplete. This file records the actual
-preflight evidence and the startup hypotheses that will be tested once the
-artifacts are complete. It contains no invented startup success or failure.
-
-## Round protocol
-
-Each future round records:
-
-1. observed symptom and error excerpt;
-2. evidence gathered (image/files, command, log, health endpoint);
-3. one hypothesis;
-4. one minimal change;
-5. result after restart;
-6. decision: keep, roll back, or continue with a narrower test.
-
-The fixed startup health gate is:
+## Health gate
 
 ```text
 process stays alive
 -> model loads
--> /v1/models returns the served model
--> one non-streaming chat request returns content
--> one streaming request reaches [DONE]
+-> /v1/models returns Qwen4-35B-A3B
+-> one real non-thinking request returns content
+-> one streaming request completes
 ```
 
-No change is considered successful until this gate passes.
+Final status: **passed** with the native OPP path. The measured baseline is in
+[`baseline_results.md`](baseline_results.md).
 
-## Preflight status
+## Preflight
 
-| ID | Stage | Observation | Evidence | Decision |
-|---|---|---|---|---|
-| P0 | artifacts | ModelScope checkpoint and official OCI layers are incomplete | background downloads in progress; not yet extracted | wait; no startup attempt |
-| P1 | runtime shape | Host has CANN 9.0.0, torch 2.10.0+cpu, torch_npu 2.10.0 and no vLLM | host package inspection | use the official image's CANN/Python/vLLM environment, not the host Python |
-| P2 | container runtime | Docker is unavailable; proot static binary is available | host tool inspection | run extracted image userspace with proot and host NPU driver bind |
-| P3 | model memory | 45.56 GiB W4A8 checkpoint must fit a single 64 GB 910B2 with KV/activations/overhead | model size and HBM capacity | first try TP1, 8192 context, one sequence, Engram CPU offload, `--enforce-eager` |
-| P4 | compatibility risk | image CANN 9.3 userspace must work with host driver 25.5.6 | image config and host driver version | verify with `npu-smi` and a minimal torch_npu import before starting vLLM |
+| Item | Evidence | Decision |
+|---|---|---|
+| Weights | `Eco-Tech/Qwen4-35B-A3B-w4a8`, 46 GB, 14 safetensors, no `.incomplete` | ready |
+| OCI image | arm64 manifest 8.7 GB, all 18 digests verified, extracted rootfs 22 GB | ready |
+| Host runtime | host CANN 9.0; image userspace CANN 9.3; no Docker; proot available | run image userspace with host NPU driver bind |
+| Hardware | one 910B2, 64 GB HBM; host driver 25.5.6 | TP1, 8192 context, one sequence; do not change host driver |
+| Service | initial native boot reached `/v1/models`; first real request then failed | start RSI |
 
-## Planned first-round hypotheses
+## Round 1 — original native FLA, first real request
 
-These are pending experiments, not results:
+- **Symptom**: `POST /v1/chat/completions` returned HTTP 500 after
+  `EngineCore` error.
+- **First real error**:
+  `fla_npu(stable): aclnnCausalConv1dGetWorkspaceSize failed: 561002`, with
+  `convStatesShapePtr is nullptr` in built-in `CausalConv1d` tiling.
+- **Evidence**: `/data/ascend-rsi/qwen4/rsi-round1-eager-opp-default.log`;
+  failure preserved before any fallback experiment.
+- **Hypothesis**: CANN 9.3's built-in `CausalConv1d` schema was shadowing
+  `fla_npu`'s custom schema. Built-in expects `conv_states` at input index 2;
+  the custom proto has optional `bias` at index 2 and `conv_states` at index 3.
+- **Decision**: do not treat `/v1/models` or a successful model load as usable.
 
-1. **TP1 fits**: reduce context to 8192 and concurrency to one; if the first
-   load fails for HBM, lower context/sequence settings and inspect the exact
-   allocation error.
-2. **Engine flags**: try the first launch with no `--enable-expert-parallel` or
-   graph capture. Add flags only when the evidence identifies the missing
-   capability.
-3. **CANN/driver compatibility**: if driver/CANN initialization fails, capture
-   the exact missing library or version error before changing any environment.
-4. **Graph capture latency**: after a stable eager boot, try the documented
-   decode graph configuration as a separate round; roll back if it fails.
-5. **Vision memory fallback**: if full multimodal model loading OOMs while the
-   text workload is the target, evaluate `--language-model-only` as a
-   separate measured configuration, never as a silent substitution.
+## Round 2 — environment and library priority diagnosis
 
-## Commands staged for the first attempt
+- `ASCEND_CUSTOM_OPP_PATH` was already populated by
+  `fla_npu_opp_env.pth` before Python imported torch. Explicitly exporting the
+  original site-packages vendor did not change the failure.
+- Minimal repro `repro_causal_conv1d_maps.py` with shared `(56, 8192)` input,
+  `(4, 8192)` weight, `(8, 3, 8192)` state reproduced the same built-in tiling
+  error.
+- Built-in `aclnnCausalConv1dFn` was also attempted; the A2 image lacked the
+  dynamic kernel JSON for that built-in path.
+- A temporary rename of the built-in tiling name made the error change to
+  “tiling function does not exist”; the rename was immediately rolled back.
+- Library mapping showed both the built-in and custom libraries were loaded,
+  but the built-in schema/tiling was selected.
+- **Decision**: solve the custom-vs-built-in OPP discovery, not the model
+  weights or compute path.
+
+## Round 3 — compatibility fallback (reverted)
+
+A PyTorch NPU multiply-add causal-conv fallback was tested because it is
+mathematically equivalent to the reference and avoids grouped convolution. It
+was validated against CPU for prefill and decode (state exact; BF16 output max
+difference one to two ULPs; head-first prefill output required for Qwen4).
+
+The service then got past causal convolution but failed at
+`ChunkGatedDeltaRuleFwdPrepare` tiling with the same built-in shadowing class of
+error. The fallback was **not accepted**. Original `gdn.py` and related runtime
+changes were restored; the fallback module is not active in the final service.
+
+## Round 4 — native FLA probe and QsaUnionInputs
+
+The reviewer discovered that copying the FLA vendor to an external,
+proot-visible path and adding it to both environment variables allowed the
+native CausalConv1d minimal repro to pass:
 
 ```bash
-# after digest files are complete and extracted
-/data/ascend-rsi/qwen4/start_vllm.sh
+cp -a <rootfs>/usr/local/python3.12.13/lib/python3.12/site-packages/fla_npu/opp/vendors/fla_npu_transformer \
+      /data/q4-review/fla_probe
+export ASCEND_CUSTOM_OPP_PATH=/data/q4-review/fla_probe
+export LD_LIBRARY_PATH=/data/q4-review/fla_probe/op_api/lib:$LD_LIBRARY_PATH
 ```
 
-The service is loopback-only. No public bind address, API key, or credential
-is part of the startup log.
+Minimal native repro passed; the full service then failed at
+`QsaUnionInputs` tiling. The `custom_transformer` vendor had the same discovery
+problem. Evidence:
+`/data/ascend-rsi/qwen4/rsi-round6-native-fla-qsa-missing.log`.
+
+## Round 5 — both native vendors copied (kept)
+
+The `custom_transformer` vendor was copied to `/data/q4-review/custom_transformer`
+and both vendors were placed in both environment variables before Python:
+
+```bash
+export ASCEND_CUSTOM_OPP_PATH=/data/q4-review/custom_transformer:/data/q4-review/fla_probe
+export LD_LIBRARY_PATH=/data/q4-review/custom_transformer/op_api/lib:/data/q4-review/fla_probe/op_api/lib:$LD_LIBRARY_PATH
+```
+
+The full service then loaded and passed the health gate. A real non-thinking
+request returned:
+
+```text
+content = "OK"
+reasoning = null
+reasoning_tokens = 0
+finish_reason = "stop"
+```
+
+The same service also passed the independent reviewer's two acceptance
+requests and the complete baseline matrix. No host driver or image file was
+modified.
+
+## Native verification
+
+Command, after setting the two vendor variables inside the extracted-image
+shell:
+
+```bash
+python3 /data/ascend-rsi/qwen4/verify_native_causal_conv.py
+```
+
+Result with non-empty state slot 1:
+
+```text
+output shape (64, 56, 128)
+relative_l2 0.001662375289015472
+finite True
+state_matches True
+NATIVE_CAUSAL_CONV_OK
+```
+
+The independent reviewer's comparison measured relative L2 `0.0016663` and
+matched state on the same native operator path.
+
+The reviewer's raw evidence is `/data/q4-review/checkop.sh`,
+`/data/q4-review/checkop.log` (contains `OK`), and
+`/data/q4-review/compare.py`; the comparison used non-empty state slot 1.
+
+## Native fix recipe
+
+1. Copy both vendors into a path visible inside and outside proot:
+   ```bash
+   bash scripts/setup_native_opp.sh
+   ```
+2. Set both `ASCEND_CUSTOM_OPP_PATH` and `LD_LIBRARY_PATH` as above **before**
+   Python starts. [`scripts/start_vllm.sh`](scripts/start_vllm.sh) does this by
+   default.
+3. Start vLLM on `127.0.0.1:8000` and wait for `/v1/models`.
+4. Run a non-thinking request and a streaming request.
+5. Run the native operator check and the baseline client.
+
+## Failure log naming retained on the instance
+
+- `rsi-round1-eager-opp-default.log`
+- `rsi-round3-fallback-layout.log`
+- `rsi-round4-fallback-causal-chunk-conflict.log`
+- `rsi-round5-fallback-triton-attempt.log`
+- `rsi-round6-native-fla-qsa-missing.log`
+
+All are under `/data/ascend-rsi/qwen4/`. The final service log is
+`/data/logs/qwen4-vllm.log`.
