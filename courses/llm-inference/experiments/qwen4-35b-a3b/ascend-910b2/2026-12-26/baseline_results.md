@@ -4,6 +4,11 @@ Status: **measured**. This is the first real baseline on the Ascend 910B2
 service after the native OPP fix. It uses the official non-thinking request
 switch. No compatibility fallback is active in the measured service.
 
+These are **short reachability probes** (2 completion tokens each), not a
+sustained-decoding or production-load measurement. A separate 64-token
+streaming generation check is in
+[`sustained_decode_results.md`](sustained_decode_results.md).
+
 ## Service configuration
 
 - Model: `Qwen4-35B-A3B` (`Eco-Tech/Qwen4-35B-A3B-w4a8`, 14 safetensors)

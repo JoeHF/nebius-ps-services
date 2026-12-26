@@ -1,9 +1,11 @@
 # Qwen4-35B-A3B on Ascend 910B2 — native inference baseline and startup RSI
 
 Status: **native service measured**. The real model is running on the loopback
-endpoint and a non-thinking baseline has been collected. The first measurement
-result is in [`baseline_results.md`](baseline_results.md); the complete startup
-debug trail is in [`startup_rsi.md`](startup_rsi.md).
+endpoint. A short-probe baseline is in
+[`baseline_results.md`](baseline_results.md), a separate 64-token streaming
+generation check is in
+[`sustained_decode_results.md`](sustained_decode_results.md), and the complete
+startup debug trail is in [`startup_rsi.md`](startup_rsi.md).
 
 ## Target
 
@@ -138,6 +140,25 @@ The two independent reviewer acceptance requests in `09:39–09:40:18 UTC` are
 recorded separately and are not part of the baseline; final baseline records
 start at `09:40:58 UTC`.
 
+These four runs are short reachability probes (2 completion tokens each); they
+must not be used to infer sustained-decode or production-load throughput.
+
+## Sustained-decode check
+
+[`sustained_decode_results.md`](sustained_decode_results.md) records a
+separate, serial, streaming concurrency-1 run using the same non-thinking
+service configuration. The model was asked to list the integers 1–100, with
+`max_tokens=64`, 1 warmup, and 6 measured requests:
+
+- 6/6 success, 0 failures
+- 64 completion tokens and `finish_reason=length` for every request
+- median TTFT `629.736 ms`, TPOT `334.299 ms`, E2E `21690.552 ms`
+- aggregate output-token throughput `2.978650 tok/s`
+- all six outputs were identical 64-character strings because of the identical
+  prompt, deterministic decoding, and the 64-token cap; the full text and the
+  repeated-prefix caveat are recorded there
+- the original four short-probe files remain untouched
+
 ## Offline validation
 
 The client's standard-library tests remain reproducible without network or NPU:
@@ -151,6 +172,8 @@ python3 -B -m unittest -v test_benchmark_openai
 
 - [`baseline_results.md`](baseline_results.md) — measured baseline, reviewer
   acceptance, raw data links
+- [`sustained_decode_results.md`](sustained_decode_results.md) — 64-token
+  streaming generation check and prefix-repeat caveat
 - [`startup_rsi.md`](startup_rsi.md) — every startup round, failure evidence,
   native fix, rollback decisions
 - [`scripts/benchmark_openai.py`](scripts/benchmark_openai.py) — measurement
@@ -163,6 +186,8 @@ python3 -B -m unittest -v test_benchmark_openai
   wrapper
 - [`scripts/verify_native_causal_conv.py`](scripts/verify_native_causal_conv.py)
   — native FLA operator verification
+- [`scripts/verify_sustained_decode.py`](scripts/verify_sustained_decode.py) —
+  sustained-decode output and timing verification
 - [`scripts/extract_q4_image.py`](scripts/extract_q4_image.py) and
   [`scripts/wait_extract_q4.py`](scripts/wait_extract_q4.py) — OCI extraction
   helpers
