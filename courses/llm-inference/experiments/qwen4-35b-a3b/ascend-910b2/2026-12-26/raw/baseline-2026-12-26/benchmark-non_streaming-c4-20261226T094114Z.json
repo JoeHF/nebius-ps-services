@@ -1,0 +1,398 @@
+{
+  "api_base": "http://127.0.0.1:8000/v1",
+  "config": {
+    "concurrency": 4,
+    "enable_thinking": false,
+    "expected_substring": "OK",
+    "include_text": true,
+    "max_tokens": 32,
+    "prompt_sha256": "d8adb66f9915732364edb6bad6a36db633ed580ae32a4edfa75d17ae3c1801e2",
+    "requests": 8,
+    "temperature": 0.0,
+    "timeout_seconds": 600.0,
+    "top_p": 1.0,
+    "warmup_prompt_sha256": "914afecdd2bbe2733a48f8362b197dcf847bd5900c384be2d185c898096c8501",
+    "warmup_requests": 2
+  },
+  "created_utc": "2026-12-26T09:41:14.208944+00:00",
+  "definitions": {
+    "failure_rate": "failed measured requests / all measured requests",
+    "non_streaming_ttft": "not observable incrementally; recorded as null",
+    "request_boundary": "immediately before the HTTP request is sent",
+    "tpot_formula": "(e2e_ms - ttft_ms) / (completion_tokens - 1)",
+    "ttft": "request boundary to first non-empty assistant content chunk; role, usage-only, empty-delta, and other metadata chunks do not count"
+  },
+  "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+  "measured": {
+    "records": [
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 857.2658379562199,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 0,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 2.332998600256994,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:07.280395+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 1700.9614889975637,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 1,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 1.1758055740454596,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:07.280967+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 2553.182738018222,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 2,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.7833360183033345,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:07.281555+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 3409.315782948397,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 3,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.5866279709268785,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:07.282118+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 3424.1104350658134,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 4,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.5840933106357473,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:08.137820+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 3447.2118540434167,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 5,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.5801790213891538,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:08.982088+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 3452.2849440108985,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 6,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.5793264555029402,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:09.834895+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": true,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 3451.5108639607206,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 7,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 0.5794563826766969,
+        "prompt_tokens": 28,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:10.691580+00:00",
+        "thinking_observed": false,
+        "total_tokens": 30,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      }
+    ],
+    "summary": {
+      "answer_checks": {
+        "checked": 8,
+        "matched": 8
+      },
+      "completion_tokens": 16,
+      "e2e_ms": {
+        "count": 8,
+        "max_ms": 3452.285,
+        "median_ms": 3416.713,
+        "min_ms": 857.266,
+        "p90_ms": 3452.285,
+        "p99_ms": 3452.285
+      },
+      "failure_rate": 0.0,
+      "failures": 0,
+      "input_token_throughput_per_second": 32.623316,
+      "output_token_throughput_per_second": 2.330237,
+      "prompt_tokens": 224,
+      "request_throughput_per_second": 1.165118,
+      "requests_total": 8,
+      "successes": 8,
+      "tpot_ms": {
+        "count": 0,
+        "max_ms": null,
+        "median_ms": null,
+        "min_ms": null,
+        "p90_ms": null,
+        "p99_ms": null
+      },
+      "ttft_ms": {
+        "count": 0,
+        "max_ms": null,
+        "median_ms": null,
+        "min_ms": null,
+        "p90_ms": null,
+        "p99_ms": null
+      },
+      "ttft_observable": false,
+      "wall_seconds": 6.866255
+    },
+    "wall_seconds": 6.866255
+  },
+  "memory": {
+    "available": true,
+    "enabled": true,
+    "error": null,
+    "hbm_free_mb_min": 8336.0,
+    "hbm_total_mb": 65536.0,
+    "hbm_used_mb_max": 57200.0,
+    "hbm_used_mb_median": 57200.0,
+    "hbm_used_mb_min": 57200.0,
+    "sample_count": 8,
+    "samples": [
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      },
+      {
+        "devices": [
+          {
+            "total_mb": 65536,
+            "used_mb": 57200
+          }
+        ],
+        "total_mb": 65536,
+        "used_mb": 57200
+      }
+    ]
+  },
+  "mode": "non_streaming",
+  "model": "Qwen4-35B-A3B",
+  "schema": "qwen4-inference-benchmark/v1",
+  "status": "measured",
+  "warmup": {
+    "distinct_prompt": true,
+    "excluded_from_measured_metrics": true,
+    "failures": 0,
+    "records": [
+      {
+        "answer_matches": null,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 824.1568829398602,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 0,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 2.4267224376817373,
+        "prompt_tokens": 31,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:05.608409+00:00",
+        "thinking_observed": false,
+        "total_tokens": 33,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      },
+      {
+        "answer_matches": null,
+        "completion_chars": 2,
+        "completion_tokens": 2,
+        "e2e_ms": 844.0990350209177,
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "index": 1,
+        "mode": "non_streaming",
+        "ok": true,
+        "output_tokens_per_second": 2.369390222025829,
+        "prompt_tokens": 31,
+        "reasoning_text": "",
+        "response_text": "OK",
+        "started_utc": "2026-12-26T09:41:06.432658+00:00",
+        "thinking_observed": false,
+        "total_tokens": 33,
+        "tpot_ms": null,
+        "ttft_ms": null,
+        "ttft_observable": false
+      }
+    ],
+    "requests": 2,
+    "successes": 2
+  }
+}
