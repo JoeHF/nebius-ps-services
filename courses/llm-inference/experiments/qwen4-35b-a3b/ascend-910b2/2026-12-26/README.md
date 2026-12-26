@@ -98,6 +98,8 @@ warmup and measured runs.
   `input_token_throughput_per_second` use the API usage token counts divided
   by the full concurrent wall time.
 - Per-request token speeds are also retained.
+- `--expected-substring` records a per-request answer-match result and a
+  summary count without conflating it with protocol failure rate.
 
 ### Memory
 
@@ -131,7 +133,7 @@ non-streaming and SSE streaming paths (including role-only, empty-content,
 usage-only, and `[DONE]` chunks). That mock data is **not** stored in this
 repository and is not presented as a measurement.
 
-Current offline test status (2026-12-26): seven unit tests passed; the temporary
+Current offline test status (2026-12-26): eight unit tests passed; the temporary
 loopback mock server passed streaming at concurrency 1 and 4 and non-streaming
 at concurrency 2. Those synthetic runs were not saved to the repository.
 

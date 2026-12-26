@@ -378,6 +378,7 @@ def build_record_base(index: int, started_utc: str, mode: str) -> dict[str, Any]
         "total_tokens": None,
         "finish_reason": None,
         "response_text": None,
+        "answer_matches": None,
     }
 
 
@@ -402,6 +403,7 @@ def send_request(
     headers: dict[str, str],
     index: int,
     prompt: str,
+    expected_substring: str | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     started_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -442,6 +444,11 @@ def send_request(
                 stream_record = accumulator.finalize(now, status)
                 stream_record["started_utc"] = started_utc
                 stream_record["index"] = index
+                stream_record["answer_matches"] = (
+                    expected_substring in "".join(accumulator.content_chunks)
+                    if expected_substring is not None
+                    else None
+                )
                 if not args.include_text:
                     stream_record["response_text"] = None
                     stream_record["reasoning_text"] = None
@@ -482,6 +489,11 @@ def send_request(
                     ),
                     "response_text": text if args.include_text else None,
                     "completion_chars": len(text),
+                    "answer_matches": (
+                        expected_substring in text
+                        if expected_substring is not None
+                        else None
+                    ),
                     "reasoning_text": (
                         response_reasoning if args.include_text else None
                     ),
@@ -533,6 +545,9 @@ def summarize(records: list[dict[str, Any]], wall_seconds: float) -> dict[str, A
         for record in successes
         if record.get("completion_tokens") is not None
     )
+    answer_records = [
+        record for record in successes if record.get("answer_matches") is not None
+    ]
     return {
         "requests_total": total,
         "successes": len(successes),
@@ -554,6 +569,16 @@ def summarize(records: list[dict[str, Any]], wall_seconds: float) -> dict[str, A
         "ttft_ms": distribution(ttfts),
         "e2e_ms": distribution(e2es),
         "tpot_ms": distribution(tpots),
+        "answer_checks": (
+            {
+                "checked": len(answer_records),
+                "matched": sum(
+                    1 for record in answer_records if record["answer_matches"]
+                ),
+            }
+            if answer_records
+            else None
+        ),
     }
 
 
@@ -565,6 +590,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mode", choices=("streaming", "non_streaming"), required=True)
     parser.add_argument("--prompt", default="Who are you?")
     parser.add_argument("--warmup-prompt", default=DEFAULT_WARMUP_PROMPT)
+    parser.add_argument("--expected-substring", default=None)
     parser.add_argument(
         "--enable-thinking",
         action="store_true",
@@ -617,7 +643,13 @@ def main() -> None:
     ) as executor:
         futures = [
             executor.submit(
-                send_request, args, endpoint, headers, index, args.prompt
+                send_request,
+                args,
+                endpoint,
+                headers,
+                index,
+                args.prompt,
+                args.expected_substring,
             )
             for index in range(args.requests)
         ]
@@ -646,6 +678,7 @@ def main() -> None:
             "timeout_seconds": args.timeout,
             "include_text": args.include_text,
             "enable_thinking": args.enable_thinking,
+            "expected_substring": args.expected_substring,
             "prompt_sha256": hashlib.sha256(args.prompt.encode()).hexdigest(),
             "warmup_prompt_sha256": hashlib.sha256(
                 args.warmup_prompt.encode()

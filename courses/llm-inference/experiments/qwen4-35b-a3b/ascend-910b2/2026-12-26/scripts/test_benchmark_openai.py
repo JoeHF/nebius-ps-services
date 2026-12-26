@@ -122,6 +122,30 @@ class BenchmarkOpenAITests(unittest.TestCase):
         self.assertEqual(summary["ttft_ms"]["median_ms"], 100.0)
         self.assertEqual(summary["ttft_ms"]["count"], 1)
 
+    def test_summary_reports_answer_checks_separately(self) -> None:
+        records = [
+            {
+                "ok": True,
+                "ttft_ms": 10.0,
+                "e2e_ms": 20.0,
+                "tpot_ms": None,
+                "prompt_tokens": 1,
+                "completion_tokens": 1,
+                "answer_matches": True,
+            },
+            {
+                "ok": True,
+                "ttft_ms": 10.0,
+                "e2e_ms": 20.0,
+                "tpot_ms": None,
+                "prompt_tokens": 1,
+                "completion_tokens": 1,
+                "answer_matches": False,
+            },
+        ]
+        summary = summarize(records, 1.0)
+        self.assertEqual(summary["answer_checks"], {"checked": 2, "matched": 1})
+
     def test_npu_smi_hbm_row_parser(self) -> None:
         output = """
 | NPU   Name                | Health        | Power(W)    Temp(C)           Hugepages-Usage(page)|
