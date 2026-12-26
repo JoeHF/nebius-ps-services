@@ -78,10 +78,13 @@ Additional facts from the same runs:
 An independent reviewer tested the service over an SSH tunnel during the
 window `09:39–09:40:18 UTC` and reported two successful real requests:
 
-- Non-streaming: `chatcmpl-82cced670e644d20`, 22 prompt + 17 completion tokens,
+- Non-streaming: `chatcmpl-82cced670e644d20`; asked to compute `22 + 17`;
   returned `239f39aa=39` (correct).
-- Streaming: `chatcmpl-9ce8fdb1609f8791`, 83 prompt + 74 completion tokens,
+- Streaming: `chatcmpl-9ce8fdb1609f8791`; asked to compute `83 + 74`;
   returned `79f71205=157` (correct).
+
+The two arithmetic tasks are the reviewer's requested questions, not
+prompt/completion token counts.
 
 Those two requests are **excluded** from the baseline and are not in the raw
 files below. The final baseline starts at `09:40:58 UTC`, after the reviewer
