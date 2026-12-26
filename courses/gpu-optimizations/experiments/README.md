@@ -59,10 +59,13 @@ rather than mixing both revisions in one run directory.
 - `02_sync_trap/ascend-910b2/2026-12-25/`: Ascend 910B2 Lab 02 results
 - `07_profile_workload/ascend-910b2/2026-12-25/`: Ascend 910B2 Lab 07 result
   JSON and exported profiling traces
-- NVIDIA RTX 4090 results for Labs 01, 02, and 07 are not recorded here yet;
+- `14_profiler_bottlenecks/ascend-910b2/2026-12-26/`: Ascend 910B2 Lab 14
+  launch RSI rounds, final validation, and profiles
+- NVIDIA RTX 4090 results for Labs 01, 02, 07, and 14 are not recorded here
+  yet;
   add them under `01_timing_basics/nvidia-rtx4090/`,
-  `02_sync_trap/nvidia-rtx4090/`, and
-  `07_profile_workload/nvidia-rtx4090/`.
+  `02_sync_trap/nvidia-rtx4090/`, `07_profile_workload/nvidia-rtx4090/`,
+  and `14_profiler_bottlenecks/nvidia-rtx4090/`.
 
 The current Lab 01 and Lab 02 Ascend raw files predate the shared-source
 provenance contract. Their recorded fingerprints do not match the current

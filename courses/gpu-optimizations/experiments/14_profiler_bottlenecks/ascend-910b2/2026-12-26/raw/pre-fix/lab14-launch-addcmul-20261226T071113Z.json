@@ -1,0 +1,60 @@
+{
+  "candidate": "addcmul",
+  "compile_seconds": null,
+  "correctness": {
+    "allclose": true,
+    "atol": 1e-06,
+    "finite": true,
+    "max_abs_error": 0.0,
+    "rtol": 1e-05
+  },
+  "created_utc": "2026-12-26T07:11:13Z",
+  "environment": {
+    "device_memory_mb": 62420,
+    "device_name": "Ascend910B2",
+    "torch_npu_version": "2.10.0",
+    "torch_version": "2.10.0+cpu"
+  },
+  "extra": {},
+  "harness_sha256": "2765db1be9024c1d3d76d3435cec115bd3821b8f61469b31b23439b574b1a878",
+  "input": {
+    "dtype": "float32",
+    "elements": 262144,
+    "seed": 17,
+    "steps": 12
+  },
+  "iterations": 20,
+  "profile_file": null,
+  "samples_ms": [
+    0.38574,
+    0.52456,
+    0.47344,
+    0.467,
+    0.46586,
+    0.43398,
+    0.46304,
+    0.46124,
+    0.4265,
+    0.46058,
+    0.42858,
+    0.46344,
+    0.45322,
+    0.46916,
+    0.43698,
+    0.48092,
+    0.45598,
+    0.45544,
+    0.46814,
+    0.4676
+  ],
+  "semantics": "12x tanh(x*1.001+0.01), float32, fixed 262144-element input",
+  "setup_seconds": null,
+  "timing": {
+    "mean_ms": 0.45707,
+    "median_ms": 0.46214,
+    "min_ms": 0.38574,
+    "p90_ms": 0.47344
+  },
+  "timing_method": "torch.npu.Event; warmup then per-iteration start/end event",
+  "warmup": 5
+}
