@@ -77,6 +77,29 @@ restored before the native baseline.
 The model and the native operator path boot successfully with these settings.
 The host program files, driver, and machine identity are unchanged.
 
+## OCI extraction safety
+
+[`scripts/extract_q4_image.py`](scripts/extract_q4_image.py) verifies the arm64
+manifest, config, and every layer (size and SHA-256) **before** it touches the
+rootfs target.
+
+Default behavior refuses an existing `/data/vllm-ascend/rootfs`; it does not
+delete it. This also applies when the extraction is invoked by
+[`scripts/wait_extract_q4.py`](scripts/wait_extract_q4.py), because the waiter
+runs the extractor without a rebuild flag. To replace an existing target, the
+explicit option is required after verifying the image:
+
+```bash
+python3 scripts/extract_q4_image.py --rebuild-rootfs
+```
+
+The target is exact and fixed: `/data/vllm-ascend/rootfs`. `Q4_ROOTFS_DIR` is
+accepted only when it names that exact path; it cannot widen the deletion
+scope. Same-prefix paths such as `rootfs-backup`, `..` traversal, symlink
+targets, and symlink parent directories are rejected even with
+`--rebuild-rootfs`. `Q4_REVIEW_DIR` only selects the read-only image source
+directory.
+
 ## Measurement contract
 
 The client is [`scripts/benchmark_openai.py`](scripts/benchmark_openai.py).
@@ -166,6 +189,7 @@ The client's standard-library tests remain reproducible without network or NPU:
 ```bash
 cd scripts
 python3 -B -m unittest -v test_benchmark_openai
+python3 -B -m unittest -v test_extract_q4_image
 ```
 
 ## Files
@@ -191,5 +215,7 @@ python3 -B -m unittest -v test_benchmark_openai
 - [`scripts/extract_q4_image.py`](scripts/extract_q4_image.py) and
   [`scripts/wait_extract_q4.py`](scripts/wait_extract_q4.py) — OCI extraction
   helpers
+- [`scripts/test_extract_q4_image.py`](scripts/test_extract_q4_image.py) —
+  temporary-directory overwrite and path-safety regression tests
 
 No API key, external IP, or public bind endpoint is stored in the scripts.
