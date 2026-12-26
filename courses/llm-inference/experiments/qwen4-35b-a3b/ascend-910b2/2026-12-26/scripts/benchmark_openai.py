@@ -202,7 +202,12 @@ class StreamAccumulator:
         total_tokens = _int_or_none(usage.get("total_tokens"))
         ttft_ms = self.first_content_ms
         tpot_ms = None
-        if ttft_ms is not None and completion_tokens is not None and completion_tokens > 1:
+        if (
+            ttft_ms is not None
+            and completion_tokens is not None
+            and completion_tokens > 1
+            and self.first_reasoning_ms is None
+        ):
             tpot_ms = (e2e_ms - ttft_ms) / (completion_tokens - 1)
         output_tps = (
             completion_tokens / (e2e_ms / 1_000.0)
@@ -252,6 +257,7 @@ class StreamAccumulator:
             "malformed_chunks": self.malformed_chunks,
             "content_chunks": len(self.content_chunks),
             "reasoning_chunks": len(self.reasoning_chunks),
+            "thinking_observed": self.first_reasoning_ms is not None,
             "chunks": self._chunk_count,
             "response_text": "".join(self.content_chunks),
             "reasoning_text": "".join(self.reasoning_chunks),
@@ -383,6 +389,7 @@ def request_payload(args: argparse.Namespace, prompt: str) -> dict[str, Any]:
         "temperature": args.temperature,
         "top_p": args.top_p,
         "stream": args.mode == "streaming",
+        "chat_template_kwargs": {"enable_thinking": args.enable_thinking},
     }
     if args.mode == "streaming":
         payload["stream_options"] = {"include_usage": True}
@@ -448,6 +455,7 @@ def send_request(
             choices = document.get("choices") or []
             message = choices[0].get("message", {}) if choices else {}
             text = content_text(message.get("content"))
+            response_reasoning = reasoning_text(message)
             usage = document.get("usage") or {}
             prompt_tokens = _int_or_none(usage.get("prompt_tokens"))
             completion_tokens = _int_or_none(usage.get("completion_tokens"))
@@ -474,6 +482,10 @@ def send_request(
                     ),
                     "response_text": text if args.include_text else None,
                     "completion_chars": len(text),
+                    "reasoning_text": (
+                        response_reasoning if args.include_text else None
+                    ),
+                    "thinking_observed": bool(response_reasoning),
                     "output_tokens_per_second": (
                         completion_tokens / (e2e_ms / 1_000.0)
                         if completion_tokens is not None and e2e_ms > 0
@@ -553,6 +565,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mode", choices=("streaming", "non_streaming"), required=True)
     parser.add_argument("--prompt", default="Who are you?")
     parser.add_argument("--warmup-prompt", default=DEFAULT_WARMUP_PROMPT)
+    parser.add_argument(
+        "--enable-thinking",
+        action="store_true",
+        help="Enable thinking/reasoning. The baseline leaves this off.",
+    )
     parser.add_argument("--max-tokens", type=int, default=64)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--top-p", type=float, default=1.0)
@@ -628,6 +645,7 @@ def main() -> None:
             "concurrency": args.concurrency,
             "timeout_seconds": args.timeout,
             "include_text": args.include_text,
+            "enable_thinking": args.enable_thinking,
             "prompt_sha256": hashlib.sha256(args.prompt.encode()).hexdigest(),
             "warmup_prompt_sha256": hashlib.sha256(
                 args.warmup_prompt.encode()

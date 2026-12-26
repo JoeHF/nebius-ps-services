@@ -55,6 +55,9 @@ endpoint.
   `first_reasoning_ms`, `first_delta_ms`, and `usage_ms` separately.
 - `reasoning_content`/`reasoning` is tracked separately and does not set TTFT
   for content.
+- The baseline sends the official non-thinking request switch
+  `chat_template_kwargs: {"enable_thinking": false}`; `--enable-thinking`
+  opts into a separate thinking run.
 - For non-streaming requests, incremental first content is not observable.
   `ttft_ms` is recorded as `null` and `ttft_observable` is `false`; E2E
   latency and token counts are still recorded.
@@ -70,6 +73,10 @@ TPOT = (e2e_ms - ttft_ms) / (completion_tokens - 1)
 
 TPOT is `null` when it is undefined. For non-streaming requests, per-request
 `e2e_ms / completion_tokens` is not labeled TPOT.
+
+To keep reasoning tokens out of the denominator, TPOT is also `null` whenever
+the client observes reasoning content. The record retains
+`thinking_observed` so the baseline can be checked for unexpected thinking.
 
 ### Warmup separation
 
@@ -124,7 +131,7 @@ non-streaming and SSE streaming paths (including role-only, empty-content,
 usage-only, and `[DONE]` chunks). That mock data is **not** stored in this
 repository and is not presented as a measurement.
 
-Current offline test status (2026-12-26): six unit tests passed; the temporary
+Current offline test status (2026-12-26): seven unit tests passed; the temporary
 loopback mock server passed streaming at concurrency 1 and 4 and non-streaming
 at concurrency 2. Those synthetic runs were not saved to the repository.
 

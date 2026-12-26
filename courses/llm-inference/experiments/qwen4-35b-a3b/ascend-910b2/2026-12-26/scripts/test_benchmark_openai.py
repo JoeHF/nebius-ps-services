@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from argparse import Namespace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -12,6 +13,7 @@ from benchmark_openai import (  # noqa: E402
     StreamAccumulator,
     content_text,
     parse_hbm_usage,
+    request_payload,
     summarize,
 )
 
@@ -47,6 +49,9 @@ class BenchmarkOpenAITests(unittest.TestCase):
         accumulator.add_chunk(
             {"choices": [{"delta": {"content": "answer"}}]}, 0.50
         )
+        accumulator.add_chunk(
+            {"usage": {"prompt_tokens": 5, "completion_tokens": 3}}, 0.60
+        )
         accumulator.saw_done = True
         record = accumulator.finalize(0.70, 200)
 
@@ -54,6 +59,22 @@ class BenchmarkOpenAITests(unittest.TestCase):
         self.assertAlmostEqual(record["ttft_ms"], 500.0)
         self.assertEqual(record["reasoning_chunks"], 1)
         self.assertEqual(record["content_chunks"], 1)
+        self.assertIsNone(record["tpot_ms"])
+        self.assertTrue(record["thinking_observed"])
+
+    def test_non_thinking_payload_uses_official_chat_template_switch(self) -> None:
+        args = Namespace(
+            model="Qwen4-35B-A3B",
+            max_tokens=8,
+            temperature=0.0,
+            top_p=1.0,
+            mode="streaming",
+            enable_thinking=False,
+        )
+        payload = request_payload(args, "Reply with OK")
+        self.assertEqual(
+            payload["chat_template_kwargs"], {"enable_thinking": False}
+        )
 
     def test_missing_content_or_done_is_failure(self) -> None:
         accumulator = StreamAccumulator(0.0)
