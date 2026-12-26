@@ -54,16 +54,16 @@ multiply and add into `addcmul`. The kernel count per call falls from 36 to
 ## RSI rounds
 
 Exploratory rounds used intermediate harness versions; their recorded
-`harness_sha256` values are retained in the raw JSON. Rounds 4 and 5 were
+`harness_sha256` values are retained in the raw JSON. Rounds 3 and 5 were
 later invalidated by the dependency-lifetime bug described below and are
-kept only as failure evidence.
+kept only as failure evidence. Round 4 failed during graph capture.
 
 | round | hypothesis / change | median | result | decision |
 |---|---|---:|---|---|
 | 0 | baseline eager chain | 1.09954 ms | 108 kernels / 3 calls; profile feedback | start |
 | 1 | fuse multiply+add with pre-created scalar constants and in-place `addcmul` | 0.46214 ms | 2.38×; correctness passed | keep as intermediate |
 | 2 | compile the chain with the Ascend `npu` backend | 0.43081 ms | 2.55×; compile 15.44 s | keep as alternate |
-| 3 | capture in-place chain in an NPU graph | 0.22239 ms | 4.94×; graph setup 11.7 ms | keep as intermediate |
+| 3 | capture in-place chain in an NPU graph | 0.22239 ms | 4.94× pre-fix; invalidated by source-clone lifetime bug | retain as pre-fix evidence only |
 | 4 | capture `addcmul` in an NPU graph | failed | scalar host-to-device creation inside capture was rejected | roll back; pre-create constants |
 | 5 | `addcmul` graph with constants created before capture | 0.17287 ms | looked like 6.36×; later invalidated by dependency lifetime bug | retain as pre-fix evidence only |
 | 6 | compile with `aot_eager` | 1.49468 ms | 0.74×; slower than baseline | reject |
@@ -76,7 +76,7 @@ budget.
 
 ## Dependency lifetime bug and fix
 
-The user independently reproduced a blocking bug with `probegraph.py`:
+An independent reviewer reproduced a blocking bug with `probegraph.py`:
 
 ```text
 initial True
