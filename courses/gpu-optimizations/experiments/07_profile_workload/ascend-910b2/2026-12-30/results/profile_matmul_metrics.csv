@@ -1,0 +1,8 @@
+label,width,iterations,matmul_kind,matmul_rows,matmul_duration_us_median,block_num_median,cube_mac_ratio_median,cube_utilization_pct_median,vector_ratio_median,scalar_ratio_median,mte1_ratio_median,mte2_ratio_median,fixpipe_ratio_median,profile_wall_seconds
+width_256,256,20,MatMulV2,20,3.53,16.0,0.0465,42.7455,0.0,0.6935,0.1,0.2815,0.0695,4.882
+width_512,512,20,MatMulV2,20,4.4,16.0,0.087,47.4015,0.0,0.665,0.2685,0.374,0.054,4.888
+width_1024,1024,20,MatMulV2,20,9.11,22.0,0.091,62.618,0.0,0.3795,0.143,0.6005,0.063,4.887
+small,2048,20,MatMulV2,20,8.56,16.0,0.3855,57.043,0.0,0.44,0.5025,0.7315,0.038,4.884
+width_4096,4096,20,MatMulV2,20,20.33,16.0,0.573,62.1785,0.0,0.52,0.8005,0.8495,0.016,4.906
+large,8192,20,MatMulV2,20,76.36,16.0,0.5955,63.3905,0.0,0.476,0.809,0.9375,0.009,4.888
+width_16384,16384,20,MatMulV3,20,422.13,24.0,0.292,90.279,0.0,0.1985,0.34,0.983,0.027,4.914

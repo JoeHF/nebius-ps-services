@@ -1,0 +1,27 @@
+msprof op method note:
+  A first 512 run without --kernel-name selected the Cast kernel.
+  The final experiments use --kernel-name=MatMul and --aic-metrics=Default,Occupancy,Roofline.
+
+width=512
+  op_name=MatMulV2_ND_ND_FP16_FP16_false_false_all_98899
+  RoofLine Summary Report: latency bound:pipeline caused
+  Performance Summary Report: 1) MTE1 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 2) MTE2 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 3) MTE3 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 4) aicore compute usage lower than 20%.
+
+width=2048
+  op_name=MatMulV2_ND_ND_FP16_FP16_false_false_all_98883
+  RoofLine Summary Report: latency bound:memory caused
+  Performance Summary Report: 1) MTE1 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 2) MTE2 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 3) MTE3 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 4) aicore compute usage lower than 20%.
+
+width=8192
+  op_name=MatMulV2_ND_ND_FP16_FP16_false_false_all_98899
+  RoofLine Summary Report: latency bound:memory caused
+  Performance Summary Report: 1) MTE1 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 2) MTE2 bandwidth utilization lower than 80% when active.
+  Performance Summary Report: 3) MTE3 bandwidth utilization lower than 80% when active.
+
