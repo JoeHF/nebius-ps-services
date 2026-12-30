@@ -25,6 +25,23 @@ trace counts and the trace-derived kernel observations are in the
 result JSON records the trace artifact rather than a CUDA-style operator
 table.
 
+### Ascend 910B2 extension
+
+Run date: 2026-12-30
+
+Result directory: [`ascend-910b2/2026-12-30/`](ascend-910b2/2026-12-30/)
+
+This extension keeps the original five-op BF16 workload and adds:
+
+- `torch_npu.profiler` Level1 + PipeUtilization for the small/large workloads
+  and the full width sweep, with complete MindStudio Insight importable
+  directories;
+- independent no-profiler MatMul event timing and CPU-reference correctness for
+  widths 256–16384;
+- `msprof op` hardware-depth and Roofline probes at widths 512/2048/8192;
+- validation, four figures, and the derived tables in the
+  [extension README](ascend-910b2/2026-12-30/README.md).
+
 ### NVIDIA RTX 4090
 
 The 4090 comparison has not been recorded yet. When available, place it under

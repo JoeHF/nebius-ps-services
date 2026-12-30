@@ -1,0 +1,2 @@
+Op Name,Op Type,Task Duration(us),Block Dim,Mix Block Dim,Device Id,Pid,Current Freq,Rated Freq,
+MatMulV2_ND_ND_FP16_FP16_false_false_all_98899,cube,5.080000,16,NA,0,1205,1800,1800,
