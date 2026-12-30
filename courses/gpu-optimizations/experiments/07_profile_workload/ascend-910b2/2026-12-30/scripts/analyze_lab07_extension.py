@@ -9,11 +9,14 @@ import glob
 import json
 import shutil
 import statistics
+import sys
 from collections import Counter
 from pathlib import Path
 
 APPROX_THEORETICAL_PEAK_TFLOPS = 376.0
 THEORETICAL_HBM_BANDWIDTH_GBS = 1600.0
+EXPECTED_WIDTHS = (256, 512, 1024, 2048, 4096, 8192, 16384)
+EXPECTED_ITERATIONS = 20
 ROOFLINE_WIDTHS = (512, 2048, 8192)
 PROFILE_LABELS = (
     "width_256",
@@ -67,6 +70,73 @@ def median(rows: list[dict[str, str]], key: str) -> float | None:
 
 def clean(value: float | None) -> float | None:
     return None if value is None else round(value, 6)
+
+
+def validate_profile_coverage(
+    profile_widths: list[int],
+    sweep_widths: list[int],
+    profile_validation: dict[str, object],
+    sweep_iterations: int,
+) -> dict[str, object]:
+    """Require the exact seven unique widths and 20 samples per op/group."""
+    expected = set(EXPECTED_WIDTHS)
+    if len(profile_widths) != len(expected) or len(set(profile_widths)) != len(expected):
+        raise SystemExit(
+            f"Profile coverage must contain exactly {len(expected)} unique widths; "
+            f"got {profile_widths}"
+        )
+    if set(profile_widths) != expected:
+        raise SystemExit(
+            f"Profile widths {sorted(profile_widths)} do not match expected "
+            f"{sorted(expected)}"
+        )
+    if len(sweep_widths) != len(expected) or len(set(sweep_widths)) != len(expected):
+        raise SystemExit(
+            f"Sweep coverage must contain exactly {len(expected)} unique widths; "
+            f"got {sweep_widths}"
+        )
+    if set(sweep_widths) != expected:
+        raise SystemExit(
+            f"Sweep widths {sorted(sweep_widths)} do not match expected "
+            f"{sorted(expected)}"
+        )
+    if int(sweep_iterations) != EXPECTED_ITERATIONS:
+        raise SystemExit(
+            f"Sweep iterations must be {EXPECTED_ITERATIONS}; got {sweep_iterations}"
+        )
+    for label, item in profile_validation.items():
+        if int(item["iterations"]) != EXPECTED_ITERATIONS:
+            raise SystemExit(
+                f"Profile {label} iterations must be {EXPECTED_ITERATIONS}; "
+                f"got {item['iterations']}"
+            )
+        if int(item["expected_count_per_op"]) != EXPECTED_ITERATIONS:
+            raise SystemExit(
+                f"Profile {label} expected_count_per_op must be "
+                f"{EXPECTED_ITERATIONS}; got {item['expected_count_per_op']}"
+            )
+        if int(item["total_rows"]) != EXPECTED_ITERATIONS * 5:
+            raise SystemExit(
+                f"Profile {label} total rows must be {EXPECTED_ITERATIONS * 5}; "
+                f"got {item['total_rows']}"
+            )
+        op_counts = item["op_counts"]
+        if len(op_counts) != 5 or any(
+            int(count) != EXPECTED_ITERATIONS for count in op_counts.values()
+        ):
+            raise SystemExit(
+                f"Profile {label} must have 5 operations with "
+                f"{EXPECTED_ITERATIONS} samples each; got {op_counts}"
+            )
+    return {
+        "expected_widths": sorted(expected),
+        "profile_widths": sorted(profile_widths),
+        "sweep_widths": sorted(sweep_widths),
+        "expected_iterations_per_group": EXPECTED_ITERATIONS,
+        "exactly_7_unique_widths": True,
+        "twenty_samples_per_op_and_group": True,
+        "pass": True,
+    }
 
 
 def profile_rows(raw_root: Path, label: str) -> tuple[dict[str, object], list[dict[str, str]]]:
@@ -295,8 +365,16 @@ def main() -> None:
 
     sweep = json.loads((raw_root / "timing" / "matmul_sweep.json").read_text())
     sweep_rows = {int(row["width"]): row for row in sweep["rows"]}
+    sweep_widths = [int(row["width"]) for row in sweep["rows"]]
 
     matmul_rows, five_op_rows, profile_validation = collect_profiles(raw_root)
+    profile_widths = [int(row["width"]) for row in matmul_rows]
+    coverage_validation = validate_profile_coverage(
+        profile_widths,
+        sweep_widths,
+        profile_validation,
+        sweep["iterations"],
+    )
     roofline_rows, roofline_validation, roofline_report = collect_roofline(raw_root, sweep_rows)
 
     sweep_out: list[dict[str, object]] = []
@@ -361,6 +439,7 @@ def main() -> None:
 
     validation = {
         "profiles": profile_validation,
+        "coverage": coverage_validation,
         "sweep": {
             "rows": len(sweep_out),
             "all_correctness_passed": all(row["correctness_passed"] for row in sweep_out),
@@ -370,7 +449,8 @@ def main() -> None:
         "small_large_pipe_metrics": small_large_validation,
         "msprof_op": roofline_validation,
         "all_passed": bool(
-            all(item["pass"] for item in profile_validation.values())
+            coverage_validation["pass"]
+            and all(item["pass"] for item in profile_validation.values())
             and all(row["correctness_passed"] for row in sweep_out)
             and all(row["pass"] for row in small_large_validation.values())
             and all(item["pass"] for item in roofline_validation.values())
@@ -400,6 +480,9 @@ def main() -> None:
 
     print(f"results={results}")
     print(f"validation_all_passed={validation['all_passed']}")
+    if not validation["all_passed"]:
+        print("Validation failed; exiting nonzero.", file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

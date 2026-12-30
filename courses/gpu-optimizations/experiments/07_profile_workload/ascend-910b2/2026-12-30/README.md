@@ -96,6 +96,9 @@ The successful runs generated `PipeUtilization.csv`,
 - for small/large, MatMul Cube and MTE metrics are nonzero, while the vector
   operations have nonzero AIV Vector/Scalar/MTE metrics;
 - every profile directory contains `trace_view.json` and `kernel_details.csv`;
+- the analysis gate requires exactly the seven unique widths and 20 samples per
+  operation/group (and 20 measured sweep iterations); a missing or duplicate
+  group fails the analyzer with a nonzero exit code;
 - all seven no-profiler sweep rows have finite results, pass allclose, and
   relative L2 is about `1.65e-3`;
 - the three msprof-op runs contain `visualize_data.bin` and a non-empty
@@ -232,31 +235,37 @@ width sweep the range is `42.67–63.50 FLOP/byte`. All are below both ridge
 values, so the ideal model is **memory-bound**:
 
 ```text
-ideal memory bound (us) = ideal bytes / (1600 GB/s) * 1e6
-optimistic compute bound (us) = FLOPs / (376 TFLOPS) * 1e9
+ideal memory bound (us) = ideal bytes / (1600 * 1e9) * 1e6
+optimistic compute bound (us) = FLOPs / (376 * 1e12) * 1e6
 ```
 
-The actual msprof Memory.csv traffic is larger than the ideal byte count
-because of data movement between the kernel's tiling levels. The table below
-reports both the ideal AI and the measured-traffic AI, the measured traffic
-bandwidth, and the ideal/measured memory-bound times. `msprof task` is the
-single profiled MatMul task duration.
+The msprof `Memory.csv` GM traffic totals are larger than the ideal byte
+count. Those GM counters are a memory-pipeline aggregate and do not separate
+L2 hits from HBM traffic; they are therefore used only as an **estimated**
+traffic proxy under the assumption that all counted GM bytes map to HBM. The
+table below reports both the ideal AI and this GM-traffic estimate, its
+bandwidth calculation, and the ideal/GM-estimate memory-bound times. `msprof
+task` is the single profiled MatMul task duration.
 
-| W | Ideal AI (FLOP/B) | Measured AI (FLOP/B) | msprof task (us) | msprof traffic (GB/s) | Ideal mem bound (us) | Measured-traffic mem bound (us) | msprof TFLOPS | Roofline |
+| W | Ideal AI (FLOP/B) | GM-traffic AI (FLOP/B) | msprof task (us) | GM traffic (GB/s, estimate) | Ideal mem bound (us) | GM-estimate mem bound (us) | msprof TFLOPS | Roofline |
 |---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 512 | 51.200 | 13.803 | 5.08 | 478.5 | 0.410 | 1.519 | 6.61 | pipeline |
 | 2048 | 60.235 | 41.776 | 15.90 | 808.3 | 5.571 | 8.032 | 33.77 | memory |
 | 8192 | 63.015 | 50.880 | 118.78 | 1421.3 | 85.197 | 105.517 | 72.32 | memory |
 
-At W=8192 the measured traffic bandwidth is 1.42 TB/s, about 89% of the
-1.6 TB/s published HBM ceiling, while the profiled task duration is about 89%
-of the measured-traffic memory bound. This is consistent with the tool's
-`memory caused` classification. At 512 the tool classifies the bottleneck as
-`pipeline caused`, and both the ideal and measured-traffic bounds are far
-smaller than the task time; the small kernels are dominated by pipeline and
-launch/occupancy effects. At 2048 the tool reports memory caused, but the
-single task is still well above the memory bound because of short-kernel
-startup and the profiler's single-launch context.
+At W=8192 the GM-traffic estimate is 1.42 TB/s. If those GM bytes were all
+served from HBM, this would correspond to about 89% of the published 1.6 TB/s
+ceiling; that is an **estimate, not a proven measured HBM utilization**,
+because L2 hits are not separated. The GM-estimate memory bound (105.517 us)
+is 88.8% of the 118.78 us profiled task, i.e. the task duration is 12.57%
+above that bound. The msprof tool itself reports `latency bound:memory
+caused` for this width.
+
+At 512 the tool reports `latency bound:pipeline caused`; at 2048 it reports
+`latency bound:memory caused`. The ideal and GM-estimate bounds are smaller
+than the single-task durations in all three cases. We report the tool's
+classifications and the numeric estimates without attributing the gap to
+tiling, launch, occupancy, or other unmeasured causes.
 
 For comparison, the no-profiler event medians for 512/2048/8192 are
 0.10051/0.10660/0.10833 ms. Those include the host-event overhead floor; they

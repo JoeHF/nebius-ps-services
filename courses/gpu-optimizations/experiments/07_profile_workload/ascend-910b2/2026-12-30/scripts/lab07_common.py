@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import platform
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -40,14 +39,6 @@ def seed_everything(torch: Any, seed: int) -> None:
         torch.npu.manual_seed_all(seed)
     else:
         torch.npu.manual_seed(seed)
-
-
-def canary_version(module: Any) -> str:
-    for attr in ("version",):
-        value = getattr(module, attr, None)
-        if value is not None:
-            return str(value)
-    return getattr(module, "__version__", "unknown")
 
 
 def environment_info(torch: Any, torch_npu: Any) -> dict[str, Any]:
@@ -79,11 +70,6 @@ def build_inputs(torch: Any, width: int, seed: int, device: str = "npu") -> tupl
     weight = torch.randn((width, width), device=device, dtype=torch.bfloat16)
     torch.npu.synchronize()
     return x, weight
-
-
-def five_op_workload(torch: Any, x: Any, weight: Any) -> Any:
-    hidden = x @ weight
-    return torch.nn.functional.gelu(hidden).float().square().mean()
 
 
 def labeled_five_op_workload(torch: Any, x: Any, weight: Any) -> Any:

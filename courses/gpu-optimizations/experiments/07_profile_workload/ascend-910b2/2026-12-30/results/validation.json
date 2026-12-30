@@ -1,0 +1,218 @@
+{
+  "all_passed": true,
+  "coverage": {
+    "exactly_7_unique_widths": true,
+    "expected_iterations_per_group": 20,
+    "expected_widths": [
+      256,
+      512,
+      1024,
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "pass": true,
+    "profile_widths": [
+      256,
+      512,
+      1024,
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "sweep_widths": [
+      256,
+      512,
+      1024,
+      2048,
+      4096,
+      8192,
+      16384
+    ],
+    "twenty_samples_per_op_and_group": true
+  },
+  "msprof_op": {
+    "width_2048": {
+      "Memory_present": true,
+      "OpBasicInfo_present": true,
+      "pass": true,
+      "roofline_summary": "latency bound:memory caused",
+      "visualize_data_bin_present": true
+    },
+    "width_512": {
+      "Memory_present": true,
+      "OpBasicInfo_present": true,
+      "pass": true,
+      "roofline_summary": "latency bound:pipeline caused",
+      "visualize_data_bin_present": true
+    },
+    "width_8192": {
+      "Memory_present": true,
+      "OpBasicInfo_present": true,
+      "pass": true,
+      "roofline_summary": "latency bound:memory caused",
+      "visualize_data_bin_present": true
+    }
+  },
+  "profiles": {
+    "large": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 8192
+    },
+    "small": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 2048
+    },
+    "width_1024": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 1024
+    },
+    "width_16384": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV3": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 16384
+    },
+    "width_256": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 256
+    },
+    "width_4096": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 4096
+    },
+    "width_512": {
+      "distinct_ops": true,
+      "expected_count_per_op": 20,
+      "expected_total_rows": 100,
+      "iterations": 20,
+      "kernel_details_present": true,
+      "op_counts": {
+        "Cast": 20,
+        "Gelu": 20,
+        "MatMulV2": 20,
+        "Pows": 20,
+        "ReduceMean": 20
+      },
+      "pass": true,
+      "required_metric_fields_present": true,
+      "total_rows": 100,
+      "trace_view_present": true,
+      "width": 512
+    }
+  },
+  "small_large_pipe_metrics": {
+    "large": {
+      "matmul_cube_ratio_nonzero": true,
+      "matmul_mte2_ratio_nonzero": true,
+      "pass": true,
+      "vector_rows_have_aiv_mte": true,
+      "vector_rows_have_aiv_scalar": true,
+      "vector_rows_have_aiv_vec": true
+    },
+    "small": {
+      "matmul_cube_ratio_nonzero": true,
+      "matmul_mte2_ratio_nonzero": true,
+      "pass": true,
+      "vector_rows_have_aiv_mte": true,
+      "vector_rows_have_aiv_scalar": true,
+      "vector_rows_have_aiv_vec": true
+    }
+  },
+  "sweep": {
+    "all_correctness_passed": true,
+    "allclose": true,
+    "finite": true,
+    "rows": 7
+  }
+}
