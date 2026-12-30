@@ -7,6 +7,7 @@ import argparse
 import csv
 import glob
 import json
+import math
 import shutil
 import statistics
 import sys
@@ -135,6 +136,45 @@ def validate_profile_coverage(
         "expected_iterations_per_group": EXPECTED_ITERATIONS,
         "exactly_7_unique_widths": True,
         "twenty_samples_per_op_and_group": True,
+        "pass": True,
+    }
+
+
+def validate_sweep_samples(sweep_rows: list[dict[str, object]]) -> dict[str, object]:
+    """Require every sweep row to contain 20 positive, finite samples."""
+    per_width: dict[str, object] = {}
+    for row in sweep_rows:
+        width = row.get("width")
+        samples = row.get("samples_ms")
+        if not isinstance(samples, list) or len(samples) != EXPECTED_ITERATIONS:
+            actual = len(samples) if isinstance(samples, list) else samples
+            raise SystemExit(
+                f"Sweep width {width} must contain exactly "
+                f"{EXPECTED_ITERATIONS} samples_ms values; got {actual}"
+            )
+        values: list[float] = []
+        for index, sample in enumerate(samples):
+            if isinstance(sample, bool) or not isinstance(sample, (int, float)):
+                raise SystemExit(
+                    f"Sweep width {width} samples_ms[{index}] is not numeric: "
+                    f"{sample!r}"
+                )
+            value = float(sample)
+            if not math.isfinite(value) or value <= 0:
+                raise SystemExit(
+                    f"Sweep width {width} samples_ms[{index}] must be positive "
+                    f"and finite; got {sample!r}"
+                )
+            values.append(value)
+        per_width[str(width)] = {
+            "samples": len(values),
+            "min_ms": round(min(values), 6),
+            "max_ms": round(max(values), 6),
+        }
+    return {
+        "expected_samples_per_row": EXPECTED_ITERATIONS,
+        "all_rows_have_20_positive_finite_samples": True,
+        "rows": per_width,
         "pass": True,
     }
 
@@ -366,6 +406,7 @@ def main() -> None:
     sweep = json.loads((raw_root / "timing" / "matmul_sweep.json").read_text())
     sweep_rows = {int(row["width"]): row for row in sweep["rows"]}
     sweep_widths = [int(row["width"]) for row in sweep["rows"]]
+    sweep_samples_validation = validate_sweep_samples(sweep["rows"])
 
     matmul_rows, five_op_rows, profile_validation = collect_profiles(raw_root)
     profile_widths = [int(row["width"]) for row in matmul_rows]
@@ -440,6 +481,7 @@ def main() -> None:
     validation = {
         "profiles": profile_validation,
         "coverage": coverage_validation,
+        "sweep_samples": sweep_samples_validation,
         "sweep": {
             "rows": len(sweep_out),
             "all_correctness_passed": all(row["correctness_passed"] for row in sweep_out),
@@ -450,6 +492,7 @@ def main() -> None:
         "msprof_op": roofline_validation,
         "all_passed": bool(
             coverage_validation["pass"]
+            and sweep_samples_validation["pass"]
             and all(item["pass"] for item in profile_validation.values())
             and all(row["correctness_passed"] for row in sweep_out)
             and all(row["pass"] for row in small_large_validation.values())

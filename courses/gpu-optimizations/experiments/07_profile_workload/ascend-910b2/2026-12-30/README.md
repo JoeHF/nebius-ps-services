@@ -99,6 +99,9 @@ The successful runs generated `PipeUtilization.csv`,
 - the analysis gate requires exactly the seven unique widths and 20 samples per
   operation/group (and 20 measured sweep iterations); a missing or duplicate
   group fails the analyzer with a nonzero exit code;
+- every `matmul_sweep.json` row must contain exactly 20 positive, finite
+  `samples_ms` values; a truncated or non-positive sample list fails the
+  analyzer with a nonzero exit code;
 - all seven no-profiler sweep rows have finite results, pass allclose, and
   relative L2 is about `1.65e-3`;
 - the three msprof-op runs contain `visualize_data.bin` and a non-empty

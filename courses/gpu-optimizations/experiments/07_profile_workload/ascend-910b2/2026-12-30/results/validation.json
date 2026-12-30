@@ -214,5 +214,47 @@
     "allclose": true,
     "finite": true,
     "rows": 7
+  },
+  "sweep_samples": {
+    "all_rows_have_20_positive_finite_samples": true,
+    "expected_samples_per_row": 20,
+    "pass": true,
+    "rows": {
+      "1024": {
+        "max_ms": 0.12964,
+        "min_ms": 0.08888,
+        "samples": 20
+      },
+      "16384": {
+        "max_ms": 0.46934,
+        "min_ms": 0.4335,
+        "samples": 20
+      },
+      "2048": {
+        "max_ms": 0.1254,
+        "min_ms": 0.08808,
+        "samples": 20
+      },
+      "256": {
+        "max_ms": 0.13816,
+        "min_ms": 0.09388,
+        "samples": 20
+      },
+      "4096": {
+        "max_ms": 0.12662,
+        "min_ms": 0.08492,
+        "samples": 20
+      },
+      "512": {
+        "max_ms": 0.13404,
+        "min_ms": 0.08068,
+        "samples": 20
+      },
+      "8192": {
+        "max_ms": 0.1197,
+        "min_ms": 0.07888,
+        "samples": 20
+      }
+    }
   }
 }
